@@ -135,7 +135,6 @@ TTS_NORTHERN_MALE_MODEL="${LIBREECHO_TTS_NORTHERN_MALE_MODEL:-}"
 TTS_FEMALE_MODEL="${LIBREECHO_TTS_FEMALE_MODEL:-}"
 TTS_TOKENS="${LIBREECHO_TTS_TOKENS:-}"
 TTS_ESPEAK_DATA="${LIBREECHO_TTS_ESPEAK_DATA:-}"
-WAKE_FLATBUFFERS_PYTHON=
 WAKE_SPEEX_PREFIX=
 WAKE_SPEEX_ARCHIVE="$INPUTS/speexdsp-SpeexDSP-1.2.1.tar.gz"
 WAKE_TFLM_SOURCE="${LIBREECHO_WAKE_TFLM_SOURCE:-$INPUTS/tflite-micro-source}"
@@ -705,12 +704,10 @@ if [[ "$FEATURES_ENABLED" == 1 ]]; then
     host-tools/source/libplist_2.3.0-1~exp2build2.dsc
   )
   if [[ "$WAKEWORD_ENABLED" == 1 ]]; then
-    WAKE_FLATBUFFERS_PYTHON="${LIBREECHO_WAKE_FLATBUFFERS_PYTHON:?ERROR: set LIBREECHO_WAKE_FLATBUFFERS_PYTHON explicitly}"
-    [[ -d "$WAKE_FLATBUFFERS_PYTHON" && ! -L "$WAKE_FLATBUFFERS_PYTHON" ]] || {
-      echo "ERROR: explicit wakeword dependency is missing or a symlink: $WAKE_FLATBUFFERS_PYTHON" >&2
-      exit 1
-    }
-    pinned_inputs+=(speexdsp-SpeexDSP-1.2.1.tar.gz melspectrogram.onnx embedding_model.onnx alexa_v0.1.onnx)
+    # microWakeWord models are digest-checked by fetch-public-deps.py; the
+    # openWakeWord ONNX models and the FlatBuffers Python tree they needed
+    # are no longer build inputs.
+    pinned_inputs+=(speexdsp-SpeexDSP-1.2.1.tar.gz)
   fi
 fi
 for pinned_input in "${pinned_inputs[@]}"; do
