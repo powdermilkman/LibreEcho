@@ -96,6 +96,34 @@ class WakeWordInputTests(unittest.TestCase):
         ):
             self.assertIn(variable, build)
 
+    def test_stop_model_is_pinned_and_shipped_beside_vad(self) -> None:
+        # The "stop" command word is a microWakeWord release asset, not part
+        # of the models repo, so each file is pinned by its own digest.
+        expected = {
+            "micro-wake-word-stop-model": (
+                "model", "stop.tflite",
+                "b5a18c4ad681a89950dfade31011e1631bdcb333e93c84519a1a63ff4f071146"),
+            "micro-wake-word-stop-manifest": (
+                "model-config", "stop.json",
+                "bd13aeb1b83852649dc4fb6135cb160ff68716d14612b06f6a405342c57447aa"),
+        }
+        for name, (kind, filename, digest) in expected.items():
+            record = self.records[name]
+            self.assertEqual(record["kind"], kind)
+            self.assertEqual(record["sha256"], digest)
+            self.assertEqual(record["license"], "Apache-2.0")
+            self.assertEqual(record["redistribution"], "cleared")
+            self.assertTrue(record["url"].startswith(
+                "https://github.com/kahrendt/microWakeWord/releases/download/stop/"))
+            self.assertEqual(
+                self.module.NAMES[name], "micro-wake-word-stop/" + filename)
+        build = (ROOT / "build/build.sh").read_text()
+        self.assertIn("WAKE_TFLM_STOP_ROOT", build)
+        self.assertIn('"$WAKE_TFLM_STAGE/models/stop/stop.tflite"', build)
+        self.assertIn('"$WAKE_TFLM_STAGE/models/stop/stop.json"', build)
+        # A cached runtime built before the stop model must not be reused.
+        self.assertIn('--tree "micro-wake-word-stop=$WAKE_TFLM_STOP_ROOT"', build)
+
 
 if __name__ == "__main__":
     unittest.main()
