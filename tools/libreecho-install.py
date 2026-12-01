@@ -162,7 +162,7 @@ BOOT_DIAGNOSTIC_LABELS = frozenset({
 BOOT_SLOT_PREFLIGHT_UPTIME_SECONDS = 120
 BOOT_SLOT_PREFLIGHT_TIMEOUT = 180
 BOOTOPT = b"bootopt=64S3,32N2,32N2"
-RELEASE_REPOSITORY = "https://github.com/aslater3/LibreEcho"
+RELEASE_REPOSITORY = "https://github.com/powdermilkman/LibreEcho"
 # Pinned community Amonet ZIPs, identical to the web installer's profiles.js.
 # Each target has its own archive. Payloads are chosen by exact lk_build_desc.
 AMONET_PINS = {

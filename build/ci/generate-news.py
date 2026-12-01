@@ -59,7 +59,7 @@ def release_items(releases: list[dict]) -> list[dict]:
             "date": r["publishedAt"][:10],
             "title": (r.get("name") or tag)[:120],
             "summary": plain_summary(r.get("body", "")),
-            "url": r.get("url") or f"https://github.com/aslater3/LibreEcho/releases/tag/{tag}",
+            "url": r.get("url") or f"https://github.com/powdermilkman/LibreEcho/releases/tag/{tag}",
         })
     return items
 

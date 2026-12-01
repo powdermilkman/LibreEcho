@@ -31,7 +31,7 @@ NOW = dt.datetime(2026, 10, 18, tzinfo=dt.timezone.utc)
 
 def release(tag, date, pre=False, body="Notes."):
     return {"tagName": tag, "name": f"LibreEcho {tag}", "publishedAt": f"{date}T10:00:00Z",
-            "isPrerelease": pre, "isDraft": False, "url": f"https://github.com/aslater3/LibreEcho/releases/tag/{tag}",
+            "isPrerelease": pre, "isDraft": False, "url": f"https://github.com/powdermilkman/LibreEcho/releases/tag/{tag}",
             "body": body}
 
 
@@ -45,7 +45,7 @@ class GenerateNewsTests(unittest.TestCase):
                          release("radar-puffin-v0.14.0", "2026-10-16",
                                  body="## Highlights\n\nThe **0.14** release with [docs](https://x).\n\nMore")],
                         self.entries({"id": "progress-0-15", "type": "progress", "date": "2026-10-18",
-                                      "title": "0.15", "summary": "", "url": "https://github.com/aslater3/LibreEcho/releases"}),
+                                      "title": "0.15", "summary": "", "url": "https://github.com/powdermilkman/LibreEcho/releases"}),
                         NOW)
         ids = [i["id"] for i in doc["items"]]
         self.assertEqual(ids, ["progress-0-15", "release-radar-puffin-v0.14.0", "release-radar-puffin-v0.13.9"])
@@ -70,7 +70,7 @@ class GenerateNewsTests(unittest.TestCase):
 class CheckNewsTests(unittest.TestCase):
     def valid(self, **change):
         item = {"id": "a", "type": "release", "date": "2026-10-16", "title": "T", "summary": "S",
-                "url": "https://github.com/aslater3/LibreEcho/releases"}
+                "url": "https://github.com/powdermilkman/LibreEcho/releases"}
         item.update(change)
         return json.dumps({"schema": "libreecho-news-v1", "items": [item]}).encode()
 
@@ -163,18 +163,18 @@ class PublishNewsWorkflowTests(unittest.TestCase):
         api = [
             {"tag_name": "radar-puffin-v0.14.4", "name": "LibreEcho radar-puffin-v0.14.4",
              "published_at": "2026-10-22T10:00:00Z", "prerelease": False, "draft": False,
-             "html_url": "https://github.com/aslater3/LibreEcho/releases/tag/radar-puffin-v0.14.4",
+             "html_url": "https://github.com/powdermilkman/LibreEcho/releases/tag/radar-puffin-v0.14.4",
              "body": "## Notes\n\nLibreEcho 0.14.4 fixes things."},
             {"tag_name": "news-feed", "name": "LibreEcho News feed (not a firmware release)",
              "published_at": "2026-10-29T10:00:00Z", "prerelease": True, "draft": False,
-             "html_url": "https://github.com/aslater3/LibreEcho/releases/tag/news-feed", "body": None},
+             "html_url": "https://github.com/powdermilkman/LibreEcho/releases/tag/news-feed", "body": None},
             {"tag_name": "radar-puffin-v0.14.5", "name": None, "published_at": None,
              "prerelease": False, "draft": True, "html_url": "https://github.com/x", "body": None},
         ]
         stub = 'gh() { local f=; while [ $# -gt 0 ]; do [ "$1" = --jq ] && f="$2"; shift; done; jq -c "$f" "$API"; }\n'
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "api.json").write_text(json.dumps(api))
-            env = {**os.environ, "API": str(Path(tmp) / "api.json"), "GITHUB_REPOSITORY": "aslater3/LibreEcho"}
+            env = {**os.environ, "API": str(Path(tmp) / "api.json"), "GITHUB_REPOSITORY": "powdermilkman/LibreEcho"}
             result = subprocess.run(["bash", "-c", stub + textwrap.dedent(script)], cwd=tmp, env=env,
                                     capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr)

@@ -465,10 +465,10 @@ def main() -> int:
         "sources": {
             name: {
                 "repository": {
-                    "product": "https://github.com/aslater3/LibreEcho",
-                    "platform": "https://github.com/aslater3/LibreEcho-Platform",
-                    "linux": "https://github.com/aslater3/LibreEcho-Linux",
-                    "ui": "https://github.com/aslater3/LibreEcho-UI",
+                    "product": "https://github.com/powdermilkman/LibreEcho",
+                    "platform": "https://github.com/powdermilkman/LibreEcho-Platform",
+                    "linux": "https://github.com/powdermilkman/LibreEcho-Linux",
+                    "ui": "https://github.com/powdermilkman/LibreEcho-UI",
                 }[name],
                 "commit": commit,
             }

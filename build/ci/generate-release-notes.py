@@ -9,10 +9,10 @@ import subprocess
 from pathlib import Path
 
 REPOSITORIES = {
-    "Product": "aslater3/LibreEcho",
-    "Platform": "aslater3/LibreEcho-Platform",
-    "Linux 6.1": "aslater3/LibreEcho-Linux",
-    "UI": "aslater3/LibreEcho-UI",
+    "Product": "powdermilkman/LibreEcho",
+    "Platform": "powdermilkman/LibreEcho-Platform",
+    "Linux 6.1": "powdermilkman/LibreEcho-Linux",
+    "UI": "powdermilkman/LibreEcho-UI",
 }
 VERSION = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 TAG = re.compile(r"^radar-puffin-v([0-9]+\.[0-9]+\.[0-9]+)$")
