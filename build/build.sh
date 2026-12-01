@@ -664,7 +664,7 @@ if [[ "$FEATURES_ENABLED" == 1 ]]; then
   }
   fi
   pinned_inputs+=(
-    curl-8.21.0.tar.xz ca-certificates-20260601.crt
+    curl-8.21.0.tar.xz ca-certificates-20260601.crt yamnet.onnx
     ca-certificates-20260601.copyright nqptp-1.2.9.tar.gz
     shairport-sync-5.6.2.tar.gz ffmpeg-6.1.6.tar.xz
     host-tools/bin/plistutil host-tools/lib/libplist-2.0.so.4
@@ -1474,6 +1474,8 @@ rm -rf "$UI_SOURCE/build"
 
 AGENT_DAEMON=
 TTS_DAEMON=
+SOUND_DAEMON=
+SOUND_MODEL=
 WAKE_DAEMON=
 STT_DAEMON=
 ASSISTANT_CURL=
@@ -1666,6 +1668,21 @@ make -C "$UI_SOURCE" CROSS_COMPILE="$UI_CROSS" CC=gcc \
 STT_DAEMON="$UI_SOURCE/build/libreecho-sttd-sherpa-arm32"
 [[ -f "$STT_DAEMON" && ! -L "$STT_DAEMON" ]] || {
   echo "ERROR: streaming STT build did not produce the daemon" >&2
+  exit 1
+}
+
+# Sound events ride in the TTS payload: a new feature id would change the
+# signed feature set that installed updaters check, so an existing device
+# would refuse the update. soundd links the same full ONNX Runtime as Piper.
+echo "=== building static ARM32 sound events daemon ==="
+make -C "$UI_SOURCE" CROSS_COMPILE="$UI_CROSS" CC=gcc \
+  SHERPA_PREFIX="$SHERPA_PREFIX" ORT_BUILD="$ORT_BUILD" ORT_PREFIX="$ORT_PREFIX" \
+  RE2_ARCHIVE="$ORT_PREFIX/lib/libre2.a" \
+  build/libreecho-soundd-onnx-arm32 | tee "$RUN/sound-daemon-build.log"
+SOUND_DAEMON="$UI_SOURCE/build/libreecho-soundd-onnx-arm32"
+SOUND_MODEL="$INPUTS/yamnet.onnx"
+[[ -f "$SOUND_DAEMON" && ! -L "$SOUND_DAEMON" ]] || {
+  echo "ERROR: sound events build did not produce the daemon" >&2
   exit 1
 }
 
@@ -2049,6 +2066,7 @@ if [[ -n "$TTS_PAYLOAD_OVERRIDE" || -n "$TTS_MANIFEST_OVERRIDE" ]]; then
   adopt_feature_payload tts "$TTS_PAYLOAD_OVERRIDE" "$TTS_MANIFEST_OVERRIDE" \
     "$TTS_PAYLOAD" "$TTS_FEATURE_MANIFEST" | tee "$RUN/tts-feature-build.log"
 else
+  LIBREECHO_SOUNDD="$SOUND_DAEMON" LIBREECHO_SOUND_MODEL="$SOUND_MODEL" \
   "$TTS_FEATURE_PACKAGER" "$TTS_DAEMON" "$TTS_NORTHERN_MALE_MODEL" \
     "$TTS_FEMALE_MODEL" "$TTS_TOKENS" "$TTS_ESPEAK_DATA" \
     "$TTS_PAYLOAD" "$TTS_FEATURE_MANIFEST" | tee "$RUN/tts-feature-build.log"
