@@ -142,6 +142,9 @@ WAKE_TFLM_FLATBUFFERS_SOURCE="${LIBREECHO_WAKE_TFLM_FLATBUFFERS_SOURCE:-$INPUTS/
 WAKE_TFLM_KISSFFT_SOURCE="${LIBREECHO_WAKE_TFLM_KISSFFT_SOURCE:-$INPUTS/kissfft-source}"
 WAKE_TFLM_PRINTF_SOURCE="${LIBREECHO_WAKE_TFLM_PRINTF_SOURCE:-$INPUTS/eyalroz-printf-source}"
 WAKE_TFLM_MODELS_ROOT="${LIBREECHO_WAKE_MWW_MODELS:-$INPUTS/micro-wake-word-models-source/models/v2}"
+# The "stop" command word is not in the models repo; it is a microWakeWord
+# release asset, pinned by digest like the other model files.
+WAKE_TFLM_STOP_ROOT="${LIBREECHO_WAKE_MWW_STOP:-$INPUTS/micro-wake-word-stop}"
 WAKE_TFLM_PREFIX=
 STT_MODEL_ROOT="${LIBREECHO_STT_MODEL_ROOT:-}"
 STT_ENCODER="$STT_MODEL_ROOT/encoder-epoch-99-avg-1.int8.onnx"
@@ -555,6 +558,13 @@ if [[ "$FEATURES_ENABLED" == 1 ]]; then
           exit 1
         }
       done
+    done
+    for wake_model_file in "$WAKE_TFLM_STOP_ROOT/stop.tflite" \
+        "$WAKE_TFLM_STOP_ROOT/stop.json"; do
+      [[ -f "$wake_model_file" && ! -L "$wake_model_file" ]] || {
+        echo "ERROR: missing microWakeWord stop model input: $wake_model_file" >&2
+        exit 1
+      }
     done
   fi
   for stt_input in "$STT_ENCODER" "$STT_DECODER" "$STT_JOINER" \
@@ -1544,6 +1554,7 @@ if [[ "$WAKEWORD_ENABLED" == 1 ]]; then
     --tree "flatbuffers-source=$WAKE_TFLM_FLATBUFFERS_SOURCE" \
     --tree "kissfft-source=$WAKE_TFLM_KISSFFT_SOURCE" \
     --tree "eyalroz-printf-source=$WAKE_TFLM_PRINTF_SOURCE" \
+    --tree "micro-wake-word-stop=$WAKE_TFLM_STOP_ROOT" \
     --file "host-make=$(command -v make)" \
     --file "host-python=$(command -v python3)" \
     --file "host-patch=$(command -v patch)")"
@@ -1573,6 +1584,12 @@ if [[ "$WAKEWORD_ENABLED" == 1 ]]; then
       install -D -m 0644 "$WAKE_TFLM_MODELS_ROOT/$wake_model.json" \
         "$WAKE_TFLM_STAGE/models/$wake_model/$wake_model.json"
     done
+    # waked loads the stop word from the folder beside vad, and runs it only
+    # while a reply, announcement or timer is sounding.
+    install -D -m 0644 "$WAKE_TFLM_STOP_ROOT/stop.tflite" \
+      "$WAKE_TFLM_STAGE/models/stop/stop.tflite"
+    install -D -m 0644 "$WAKE_TFLM_STOP_ROOT/stop.json" \
+      "$WAKE_TFLM_STAGE/models/stop/stop.json"
     component_cache_store wake-tflm "$wake_tflm_cache_key" "$WAKE_TFLM_STAGE"
   fi
   component_materialize wake-tflm "$wake_tflm_cache_key" "$wake_tflm_status" \
