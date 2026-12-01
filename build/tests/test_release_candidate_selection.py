@@ -19,8 +19,8 @@ class CandidateSelectionTests(unittest.TestCase):
                    GITHUB_BASE_REF='release/0.14.0',
                    GITHUB_HEAD_REF='fix/forward-port-01314',
                    GITHUB_REF='refs/pull/156/merge', GITHUB_REF_NAME='156/merge',
-                   GITHUB_REPOSITORY='aslater3/LibreEcho',
-                   PR_HEAD_REPOSITORY='aslater3/LibreEcho',
+                   GITHUB_REPOSITORY='powdermilkman/LibreEcho',
+                   PR_HEAD_REPOSITORY='powdermilkman/LibreEcho',
                    OTA_FORMAT_INPUT='v2', OTA_RELEASE_INPUT='')
         env.update(overrides)
         return subprocess.run(['bash', '-eu', '-o', 'pipefail', '-c', block],

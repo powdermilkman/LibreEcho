@@ -86,7 +86,7 @@ def main():
     if a.advance_pointer != 'true':
         print('dev_pointer=NOT_ADVANCED')
         return
-    if a.repository != 'aslater3/LibreEcho' or not re.fullmatch('[a-f0-9]{40}', a.head):
+    if a.repository != 'powdermilkman/LibreEcho' or not re.fullmatch('[a-f0-9]{40}', a.head):
         raise SystemExit('invalid publication scope')
     api = 'repos/' + a.repository + '/releases/tags/'
     source = json.loads(gh('api', api + a.tag))

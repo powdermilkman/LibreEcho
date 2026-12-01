@@ -417,7 +417,7 @@ class Tests(unittest.TestCase):
   self.assertIn('prepare-stable-release.py', PUBLISH)
   self.assertIn('publish-stable:', PUBLISH)
   self.assertIn("github.event.workflow_run.event == 'workflow_dispatch'", PUBLISH)
-  self.assertNotIn('aslater3/LibreEcho-Build', PUBLISH)
+  self.assertNotIn('powdermilkman/LibreEcho-Build', PUBLISH)
   self.assertIn('component_ref="$GITHUB_REF_NAME"', W)
   self.assertIn('coordinated component ref is missing', W)
   self.assertIn('Install reviewed OTA signing dependency closure', W)
@@ -474,7 +474,7 @@ class Tests(unittest.TestCase):
                PRODUCT_SHA='b'*40, BUILD_PURPOSE_INPUT=purpose, SANDBOX_SIGNING_INPUT=signing,
                RELEASE_VERSION=version, SSH_ENABLED_INPUT='disabled',
                OTA_FORMAT_INPUT='v3', OTA_RELEASE_INPUT='',
-               PR_HEAD_REPOSITORY='', GITHUB_REPOSITORY='aslater3/LibreEcho', GITHUB_HEAD_REF='test',
+               PR_HEAD_REPOSITORY='', GITHUB_REPOSITORY='powdermilkman/LibreEcho', GITHUB_HEAD_REF='test',
                GITHUB_RUN_ID='1', GITHUB_RUN_ATTEMPT='1',
                VALIDATED_DEV_BUILD=validated[0] if validated else '')
     result = subprocess.run(['bash', '-c', stub+script], cwd=tmp, env=env,
@@ -545,7 +545,7 @@ class Tests(unittest.TestCase):
   job = W[start:end]
   checkout = job[job.index('Check out pinned Platform patch inventory'):job.index('Fetch public input inventory')]
   fetch = job[job.index('Fetch public input inventory'):job.index('Save fetched public inputs cache')]
-  self.assertIn('repository: aslater3/LibreEcho-Platform', checkout)
+  self.assertIn('repository: powdermilkman/LibreEcho-Platform', checkout)
   self.assertIn('ref: ${{ needs.resolve-and-preflight.outputs.platform_sha }}', checkout)
   self.assertNotIn('ref: main', checkout)
   self.assertIn('path: platform-source', checkout)

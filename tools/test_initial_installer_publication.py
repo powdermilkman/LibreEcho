@@ -396,7 +396,7 @@ class InstallerPublicationTests(unittest.TestCase):
         )
         for marker in (
             "TAG=latest",
-            "https://raw.githubusercontent.com/aslater3/LibreEcho/main/tools/run-one-shot.sh",
+            "https://raw.githubusercontent.com/powdermilkman/LibreEcho/main/tools/run-one-shot.sh",
             './run-one-shot.sh "$TAG" --fastboot-serial auto --slots both --execute-hardware',
             "stages the feature payloads",
             "http://libreecho.local:8080/",

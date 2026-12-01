@@ -12,7 +12,7 @@ EXPECTED_RELEASE = "0.14.0"
 EXPECTED_BASE_RELEASE = "radar-puffin-v0.13.15"
 HEX64 = re.compile(r"[0-9a-f]{64}\Z")
 BASE_URL_PREFIX = (
-    "https://github.com/aslater3/LibreEcho/releases/download/"
+    "https://github.com/powdermilkman/LibreEcho/releases/download/"
     f"{EXPECTED_BASE_RELEASE}/"
 )
 

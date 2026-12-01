@@ -36,7 +36,7 @@ import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-API = 'https://api.github.com/repos/aslater3/LibreEcho'
+API = 'https://api.github.com/repos/powdermilkman/LibreEcho'
 FEATURES = ('airplay2', 'tts', 'wakeword', 'stt', 'assistant')
 OVERRIDE_ENV = {
     'airplay2': 'AIRPLAY', 'tts': 'TTS', 'wakeword': 'WAKEWORD',
@@ -221,7 +221,7 @@ def fetch(args):
             sums[name] = digest
         boot_name = prefix + '-boot.img'
         boot = work / 'boot.img'
-        fetcher.download(f'https://github.com/aslater3/LibreEcho/releases/download/{args.tag}/{boot_name}',
+        fetcher.download(f'https://github.com/powdermilkman/LibreEcho/releases/download/{args.tag}/{boot_name}',
                          boot, 64 * 1024 * 1024)
         if sha256(boot) != sums.get(boot_name) or sha256(boot) != plan.get('boot_sha256'):
             raise ParityError(f'{target}: dev boot image digest mismatch')

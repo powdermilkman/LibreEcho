@@ -40,7 +40,7 @@ class PointerV3Tests(unittest.TestCase):
         self.assertNotIn('publish_dev_pointer.py', jobs['publish-hosted-dev'])
 
     def test_cli_defaults_to_no_side_effect(self):
-        with patch.object(sys, 'argv', ['publish_dev_pointer.py', '--repository', 'aslater3/LibreEcho', '--tag', 'unused', '--head', 'a'*40, '--assets', '/missing']), patch.object(publisher, 'gh') as gh, patch.object(publisher.subprocess, 'run') as run:
+        with patch.object(sys, 'argv', ['publish_dev_pointer.py', '--repository', 'powdermilkman/LibreEcho', '--tag', 'unused', '--head', 'a'*40, '--assets', '/missing']), patch.object(publisher, 'gh') as gh, patch.object(publisher.subprocess, 'run') as run:
             publisher.main()
         gh.assert_not_called()
         run.assert_not_called()
@@ -50,7 +50,7 @@ class PointerV3Tests(unittest.TestCase):
         fixture = PointerTests()
         fixture.setUp()
         try:
-            with patch.object(sys, 'argv', ['publish_dev_pointer.py', '--advance-pointer', 'true', '--repository', 'aslater3/LibreEcho', '--tag', fixture.tag, '--head', 'a'*40, '--assets', str(fixture.root)]), patch.object(publisher, 'gh', return_value=json.dumps(fixture.release)) as gh, patch.object(publisher.subprocess, 'run') as run:
+            with patch.object(sys, 'argv', ['publish_dev_pointer.py', '--advance-pointer', 'true', '--repository', 'powdermilkman/LibreEcho', '--tag', fixture.tag, '--head', 'a'*40, '--assets', str(fixture.root)]), patch.object(publisher, 'gh', return_value=json.dumps(fixture.release)) as gh, patch.object(publisher.subprocess, 'run') as run:
                 with self.assertRaisesRegex(ValueError, 'v3'):
                     publisher.main()
             run.assert_not_called()

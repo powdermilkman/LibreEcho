@@ -93,7 +93,7 @@ release, and the wrapper verifies and runs the immutable installer:
 
 ```sh
 TAG=latest
-curl -fL -o run-one-shot.sh "https://raw.githubusercontent.com/aslater3/LibreEcho/main/tools/run-one-shot.sh"
+curl -fL -o run-one-shot.sh "https://raw.githubusercontent.com/powdermilkman/LibreEcho/main/tools/run-one-shot.sh"
 chmod +x run-one-shot.sh
 ```
 
