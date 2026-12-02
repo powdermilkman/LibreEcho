@@ -231,14 +231,14 @@ jobs:
             "LibreEcho-UI:$ui_ref"; do
             component="${ref_spec%%:*}"
             ref_name="${ref_spec#*:}"
-            git ls-remote --exit-code "https://github.com/aslater3/$component.git" "refs/heads/$ref_name" >/dev/null || {
+            git ls-remote --exit-code "https://github.com/powdermilkman/$component.git" "refs/heads/$ref_name" >/dev/null || {
               echo "ERROR: coordinated component ref is missing: $component:$ref_name" >&2
               exit 1
             }
           done
-          p=$(git ls-remote "https://github.com/aslater3/LibreEcho-Platform.git" "refs/heads/$platform_ref" | cut -f1)
-          l=$(git ls-remote "https://github.com/aslater3/LibreEcho-Linux.git" "refs/heads/$linux_ref" | cut -f1)
-          u=$(git ls-remote "https://github.com/aslater3/LibreEcho-UI.git" "refs/heads/$ui_ref" | cut -f1)
+          p=$(git ls-remote "https://github.com/powdermilkman/LibreEcho-Platform.git" "refs/heads/$platform_ref" | cut -f1)
+          l=$(git ls-remote "https://github.com/powdermilkman/LibreEcho-Linux.git" "refs/heads/$linux_ref" | cut -f1)
+          u=$(git ls-remote "https://github.com/powdermilkman/LibreEcho-UI.git" "refs/heads/$ui_ref" | cut -f1)
           python3 build/ci/resolve-source-set.py \
             --product "$PRODUCT_SHA" --platform "$p" --linux "$l" --ui "$u" \
             --channel "$RELEASE_CHANNEL" >> "$GITHUB_OUTPUT"
@@ -274,7 +274,7 @@ jobs:
         with: {fetch-depth: 1, persist-credentials: false}
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          repository: aslater3/LibreEcho-Platform
+          repository: powdermilkman/LibreEcho-Platform
           ref: ${{ needs.resolve-and-preflight.outputs.platform_sha }}
           path: platform-source
           fetch-depth: 1
@@ -375,7 +375,7 @@ jobs:
         if: steps.restore-deps.outputs.cache-hit != 'true'
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          repository: aslater3/LibreEcho-Platform
+          repository: powdermilkman/LibreEcho-Platform
           ref: ${{ needs.resolve-and-preflight.outputs.platform_sha }}
           path: platform-source
           fetch-depth: 1
@@ -629,14 +629,14 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          repository: aslater3/LibreEcho-Platform
+          repository: powdermilkman/LibreEcho-Platform
           ref: ${{ needs.resolve-and-preflight.outputs.platform_sha }}
           path: sources/platform
           fetch-depth: 1
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          repository: aslater3/LibreEcho-Linux
+          repository: powdermilkman/LibreEcho-Linux
           ref: ${{ needs.resolve-and-preflight.outputs.linux_sha }}
           path: sources/linux
           fetch-depth: 1
@@ -649,14 +649,14 @@ jobs:
             (cd sources/linux && xargs -0 touch -h -d "@$epoch" --)
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          repository: aslater3/LibreEcho-UI
+          repository: powdermilkman/LibreEcho-UI
           ref: ${{ needs.resolve-and-preflight.outputs.ui_sha }}
           path: sources/ui
           fetch-depth: 1
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          repository: aslater3/LibreEcho
+          repository: powdermilkman/LibreEcho
           ref: ${{ needs.resolve-and-preflight.outputs.product_sha }}
           path: sources/product
           fetch-depth: 1

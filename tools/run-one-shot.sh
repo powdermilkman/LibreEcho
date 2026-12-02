@@ -10,7 +10,7 @@ if [[ "${1:-}" == --continue ]]; then
   action=continue-one-shot
   shift
 fi
-repo="${LIBREECHO_RELEASE_REPOSITORY:-aslater3/LibreEcho}"
+repo="${LIBREECHO_RELEASE_REPOSITORY:-powdermilkman/LibreEcho}"
 target="${LIBREECHO_TARGET:-}"
 fastboot_bin=fastboot
 adb_bin=adb

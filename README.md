@@ -90,7 +90,7 @@ fastboot getvar product   # RADAR = Echo 2nd Gen, BISCUIT = Echo Dot 2nd Gen
 
 ```sh
 TAG=latest
-curl -fL -o run-one-shot.sh "https://raw.githubusercontent.com/aslater3/LibreEcho/main/tools/run-one-shot.sh"
+curl -fL -o run-one-shot.sh "https://raw.githubusercontent.com/powdermilkman/LibreEcho/main/tools/run-one-shot.sh"
 chmod +x run-one-shot.sh
 ./run-one-shot.sh "$TAG" --fastboot-serial auto --slots both --execute-hardware
 ```
@@ -141,7 +141,7 @@ type `ERASE` first:
 
 ```sh
 TAG=radar-puffin-v0.14.4
-curl -fL -o run-one-shot.sh "https://github.com/aslater3/LibreEcho/releases/download/${TAG}/libreecho-${TAG}-run-one-shot.sh"
+curl -fL -o run-one-shot.sh "https://github.com/powdermilkman/LibreEcho/releases/download/${TAG}/libreecho-${TAG}-run-one-shot.sh"
 chmod +x run-one-shot.sh
 ./run-one-shot.sh "$TAG" --reinstall --execute-hardware
 ```

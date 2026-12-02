@@ -59,7 +59,7 @@ class PointerTests(unittest.TestCase):
         request = self.root/'release-request.json'
         request.write_text(json.dumps(dict(schema='libreecho-release-request-v1',
                                           purpose='sandbox', publish=False, channel='dev')))
-        argv = ['publish_dev_pointer.py', '--repository', 'aslater3/LibreEcho',
+        argv = ['publish_dev_pointer.py', '--repository', 'powdermilkman/LibreEcho',
                 '--tag', self.tag, '--head', 'a'*40, '--assets', str(self.root),
                 '--request', str(request)]
         with patch('sys.argv', argv), patch('build.ci.publish_dev_pointer.gh') as gh, \
@@ -74,7 +74,7 @@ class PointerTests(unittest.TestCase):
         request = self.root/'release-request.json'
         request.write_text(json.dumps(dict(schema='libreecho-release-request-v1',
                                           purpose='sandbox', publish=False, channel='dev')))
-        argv = ['pointer', '--advance-pointer', 'true', '--repository', 'aslater3/LibreEcho',
+        argv = ['pointer', '--advance-pointer', 'true', '--repository', 'powdermilkman/LibreEcho',
                 '--tag', self.tag, '--head', 'a'*40, '--assets', str(self.root),
                 '--request', str(request)]
         with patch('sys.argv', argv), patch('build.ci.publish_dev_pointer.gh') as gh, \
@@ -99,7 +99,7 @@ class PointerTests(unittest.TestCase):
             from build.ci.target_registry import asset_prefix
             (self.root / (asset_prefix(self.tag, target) + '-build.json')).write_text(
                 json.dumps({'channel': 'dev', 'signed': True, 'ota_format': 'v3', 'board': target}))
-            argv = ['pointer', '--advance-pointer', 'true', '--repository', 'aslater3/LibreEcho', '--tag', self.tag,
+            argv = ['pointer', '--advance-pointer', 'true', '--repository', 'powdermilkman/LibreEcho', '--tag', self.tag,
                     '--head', 'a'*40, '--assets', str(self.root), '--target', target,
                     '--request', str(request)]
             with patch('sys.argv', argv), \
