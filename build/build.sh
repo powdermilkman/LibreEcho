@@ -66,7 +66,7 @@ WIRELESS_REGDB_SOURCE_ARCHIVE="${LIBREECHO_WIRELESS_REGDB_SOURCE_ARCHIVE:?ERROR:
 LIBSODIUM_SOURCE_ARCHIVE="${LIBREECHO_LIBSODIUM_SOURCE_ARCHIVE:?ERROR: set LIBREECHO_LIBSODIUM_SOURCE_ARCHIVE explicitly}"
 MUSL_CROSS_PREFIX="${LIBREECHO_MUSL_CROSS_PREFIX:?ERROR: set LIBREECHO_MUSL_CROSS_PREFIX explicitly}"
 BUSYBOX_OUTPUT="$GENERATED_ROOT/busybox-1.37.0"
-MUSL_OUTPUT="$GENERATED_ROOT/musl-1.2.5"
+MUSL_OUTPUT="$GENERATED_ROOT/musl-1.2.6"
 MUSL_LOADER="$MUSL_OUTPUT/ld-musl-armhf.so.1"
 WPA_OUTPUT="$GENERATED_ROOT/wpa_supplicant-2.10"
 WPA_SUPPLICANT="$WPA_OUTPUT/wpa_supplicant"
@@ -2198,14 +2198,14 @@ if [[ "$SSH_ENABLED" == 1 ]]; then
   # populates $BUILD_ROOT/inputs) and the compiler from /usr/bin.  Both are
   # pointed at the pipeline's own locations here, and the builder still hashes
   # every input against its own pins.  The output root needs no override: both
-  # sides already agree on $BUILD_ROOT/work/dropbear-2026.93.
+  # sides already agree on $BUILD_ROOT/work/dropbear-2026.94.
   LIBREECHO_PIPELINE_ROOT="$BUILD_ROOT" \
     DROPBEAR_CROSS_PREFIX="$CROSS" \
-    DROPBEAR_SOURCE_ARCHIVE="$INPUTS/dropbear-2026.93.tar.bz2" \
+    DROPBEAR_SOURCE_ARCHIVE="$INPUTS/dropbear-2026.94.tar.bz2" \
     DROPBEAR_LIBCRYPT_DEV_PACKAGE="$INPUTS/libcrypt-dev_4.4.36-4build1_armhf.deb" \
     DROPBEAR_LIBCRYPT_RUNTIME_PACKAGE="$INPUTS/libcrypt1_4.4.36-4build1_armhf.deb" \
     "$DROPBEAR_BUILDER" | tee "$RUN/dropbear-build.log"
-  DROPBEAR_OUTPUT="$WORK_ROOT/dropbear-2026.93/output"
+  DROPBEAR_OUTPUT="$WORK_ROOT/dropbear-2026.94/output"
   [[ -f "$DROPBEAR_OUTPUT/dropbear" && -f "$DROPBEAR_OUTPUT/dropbearkey" &&
      -f "$DROPBEAR_OUTPUT/scp" ]] || {
     echo "ERROR: SSH builder did not produce dropbear, dropbearkey and scp" >&2
