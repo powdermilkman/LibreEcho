@@ -786,7 +786,7 @@ class SshInputInventoryTests(unittest.TestCase):
  # Mirrors the Platform builder's EXPECTED_* pins. If the builder's pins move,
  # this fails here instead of at the end of a hosted build.
  SSH_INPUTS={
-  'dropbear-2026.93.tar.bz2':'310a6087952897c182efbe16088fa0c4d07c467e850a22699472137278fabf09',
+  'dropbear-2026.94.tar.bz2':'e098034a843699200c8c977a991fff73159735bf795d5f72ef672c41a6b1ae81',
   'libcrypt-dev_4.4.36-4build1_armhf.deb':'58010a8f588477dae4444f3b92636ef4e02aa2d21ab4587d33702299163a5380',
   'libcrypt1_4.4.36-4build1_armhf.deb':'198990e999add09e21b0ab3522c94333a0e135656c7f00960f534cec15477a74',
  }
