@@ -555,6 +555,7 @@ NAMES = {
     "stt-license": "README.md",
     "micro-wake-word-stop-model": "micro-wake-word-stop/stop.tflite",
     "micro-wake-word-stop-manifest": "micro-wake-word-stop/stop.json",
+    "sound-yamnet-onnx": "yamnet.onnx",
     "libsodium": "libsodium-1.0.18.tar.gz",
     "speexdsp": "speexdsp-SpeexDSP-1.2.1.tar.gz",
     "tinyalsa": "tinyalsa-e43025bbf702eb7dd8edd48c1eb50530c60f1de8.tar.gz",
