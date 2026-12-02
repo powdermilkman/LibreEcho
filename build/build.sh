@@ -145,6 +145,9 @@ WAKE_TFLM_MODELS_ROOT="${LIBREECHO_WAKE_MWW_MODELS:-$INPUTS/micro-wake-word-mode
 # The "stop" command word is not in the models repo; it is a microWakeWord
 # release asset, pinned by digest like the other model files.
 WAKE_TFLM_STOP_ROOT="${LIBREECHO_WAKE_MWW_STOP:-$INPUTS/micro-wake-word-stop}"
+# The owner's own "Hey Subtlety" word, vendored and digest-pinned like YAMNet.
+# waked selects it on a device's first start (libreecho-waked.init).
+WAKE_TFLM_DEFAULT_ROOT="${LIBREECHO_WAKE_MWW_DEFAULT:-$INPUTS/hey-subtlety}"
 WAKE_TFLM_PREFIX=
 STT_MODEL_ROOT="${LIBREECHO_STT_MODEL_ROOT:-}"
 STT_ENCODER="$STT_MODEL_ROOT/encoder-epoch-99-avg-1.int8.onnx"
@@ -560,7 +563,9 @@ if [[ "$FEATURES_ENABLED" == 1 ]]; then
       done
     done
     for wake_model_file in "$WAKE_TFLM_STOP_ROOT/stop.tflite" \
-        "$WAKE_TFLM_STOP_ROOT/stop.json"; do
+        "$WAKE_TFLM_STOP_ROOT/stop.json" \
+        "$WAKE_TFLM_DEFAULT_ROOT/hey_subtlety.tflite" \
+        "$WAKE_TFLM_DEFAULT_ROOT/hey_subtlety.json"; do
       [[ -f "$wake_model_file" && ! -L "$wake_model_file" ]] || {
         echo "ERROR: missing microWakeWord stop model input: $wake_model_file" >&2
         exit 1
@@ -1562,6 +1567,7 @@ if [[ "$WAKEWORD_ENABLED" == 1 ]]; then
     --tree "kissfft-source=$WAKE_TFLM_KISSFFT_SOURCE" \
     --tree "eyalroz-printf-source=$WAKE_TFLM_PRINTF_SOURCE" \
     --tree "micro-wake-word-stop=$WAKE_TFLM_STOP_ROOT" \
+    --tree "micro-wake-word-default=$WAKE_TFLM_DEFAULT_ROOT" \
     --file "host-make=$(command -v make)" \
     --file "host-python=$(command -v python3)" \
     --file "host-patch=$(command -v patch)")"
@@ -1597,6 +1603,10 @@ if [[ "$WAKEWORD_ENABLED" == 1 ]]; then
       "$WAKE_TFLM_STAGE/models/stop/stop.tflite"
     install -D -m 0644 "$WAKE_TFLM_STOP_ROOT/stop.json" \
       "$WAKE_TFLM_STAGE/models/stop/stop.json"
+    install -D -m 0644 "$WAKE_TFLM_DEFAULT_ROOT/hey_subtlety.tflite" \
+      "$WAKE_TFLM_STAGE/models/hey_subtlety/hey_subtlety.tflite"
+    install -D -m 0644 "$WAKE_TFLM_DEFAULT_ROOT/hey_subtlety.json" \
+      "$WAKE_TFLM_STAGE/models/hey_subtlety/hey_subtlety.json"
     component_cache_store wake-tflm "$wake_tflm_cache_key" "$WAKE_TFLM_STAGE"
   fi
   component_materialize wake-tflm "$wake_tflm_cache_key" "$wake_tflm_status" \
