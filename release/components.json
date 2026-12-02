@@ -110,17 +110,16 @@
     {
       "id": "musl",
       "name": "musl C library loader",
-      "version": "1.2.5",
+      "version": "1.2.6",
       "license": "MIT",
       "release_status": "cleared",
       "distribution_scope": "core-image",
-      "download_location": "https://musl.libc.org/releases/musl-1.2.5.tar.gz",
-      "source_offer": "https://musl.libc.org/releases/musl-1.2.5.tar.gz",
+      "download_location": "https://musl.libc.org/releases/musl-1.2.6.tar.gz",
+      "source_offer": "https://musl.libc.org/releases/musl-1.2.6.tar.gz",
       "evidence": [
         "release/THIRD_PARTY_NOTICES.md"
       ],
-      "binary_sha256": "ac0d414137783ad74ba2243e171b2d7d41a523187949290e724fdfae81a23d85",
-      "source_archive_sha256": "a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4"
+      "source_archive_sha256": "d585fd3b613c66151fc3249e8ed44f77020cb5e6c1e635a616d3f9f82460512a"
     },
     {
       "id": "wpa-supplicant",
