@@ -1479,12 +1479,17 @@ STT_DAEMON=
 ASSISTANT_CURL=
 ASSISTANT_CURL_LICENSE=
 if [[ "$FEATURES_ENABLED" == 1 ]]; then
-echo "=== building static ARM32 streamed assistant daemon ==="
-make -C "$UI_SOURCE" CROSS_COMPILE="$UI_CROSS" CC=gcc LDFLAGS=-static \
-  build/libreecho-agentd | tee "$RUN/assistant-daemon-build.log"
-AGENT_DAEMON="$UI_SOURCE/build/libreecho-agentd"
+# The on-device assistant and speech recogniser were removed from the UI
+# (Home Assistant does both), but the updater still requires the assistant and
+# stt slots.  Both payloads carry a static placeholder that exits at once.
+echo "=== building static ARM32 placeholder for the removed assistant and STT daemons ==="
+FEATURE_PLACEHOLDER="$RUN/feature-placeholder"
+"${UI_CROSS}gcc" -static -Os -Wall -Wextra -Werror \
+  -o "$FEATURE_PLACEHOLDER" "$PIPELINE/feature-placeholder.c" \
+  | tee "$RUN/assistant-daemon-build.log"
+AGENT_DAEMON="$FEATURE_PLACEHOLDER"
 [[ -f "$AGENT_DAEMON" && ! -L "$AGENT_DAEMON" ]] || {
-  echo "ERROR: assistant daemon build did not produce the binary" >&2
+  echo "ERROR: placeholder daemon build did not produce the binary" >&2
   exit 1
 }
 
@@ -1656,18 +1661,8 @@ if [[ "$WAKEWORD_ENABLED" == 1 ]]; then
   require_relink_tree "$RUN/components/wake-runtime/wakeword/relink" "wakeword"
 fi
 
-echo "=== building static ARM32 English streaming STT daemon ==="
-make -C "$UI_SOURCE" CROSS_COMPILE="$UI_CROSS" CC=gcc \
-  SHERPA_PREFIX="$SHERPA_PREFIX" ORT_BUILD="$ORT_BUILD" ORT_PREFIX="$ORT_PREFIX" \
-  RE2_ARCHIVE="$ORT_PREFIX/lib/libre2.a" \
-  ESPEAK_SRC="$ESPEAK_SOURCE" FLITE_SRC="$FLITE_SOURCE" \
-  SPEEX_PREFIX="$SPEEX_PREFIX" ARM_SPEEX_PREFIX="$SPEEX_PREFIX" \
-  build/libreecho-sttd-sherpa-arm32 | tee "$RUN/stt-daemon-build.log"
-STT_DAEMON="$UI_SOURCE/build/libreecho-sttd-sherpa-arm32"
-[[ -f "$STT_DAEMON" && ! -L "$STT_DAEMON" ]] || {
-  echo "ERROR: streaming STT build did not produce the daemon" >&2
-  exit 1
-}
+# The stt slot carries the same placeholder as the assistant slot (see above).
+STT_DAEMON="$FEATURE_PLACEHOLDER"
 
 echo "=== snapshotting run-local UI daemon relink closure ==="
 UI_DAEMON_RELINK_STAGE="$RUN/ui-daemon-relink-stage"
