@@ -37,7 +37,7 @@ complete notices and component inventory.
 - **libnl 3.11.0** — LGPL-2.1-only; the pinned source archive and public
   Platform build instructions allow rebuilding and relinking the statically
   incorporated `libnl-3` and `libnl-genl-3` code.
-- **Mbed TLS 3.6.7** — Apache-2.0; rebuilt from the pinned upstream release
+- **Mbed TLS 3.6.8** — Apache-2.0; rebuilt from the pinned upstream release
   archive as static ARM32 `libmbedcrypto`, `libmbedx509`, and `libmbedtls`
   archives and linked into the Web UI (`libreecho-web`) and the radio client
   (`libreecho-radiod`). The upstream `LICENSE` ships beside the archives and the
