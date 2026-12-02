@@ -1294,6 +1294,7 @@ jobs:
           LIBREECHO_WAKE_TFLM_KISSFFT_SOURCE: ${{ runner.temp }}/public-deps/kissfft-source
           LIBREECHO_WAKE_TFLM_PRINTF_SOURCE: ${{ runner.temp }}/public-deps/eyalroz-printf-source
           LIBREECHO_WAKE_MWW_MODELS: ${{ runner.temp }}/public-deps/micro-wake-word-models-source/models/v2
+          LIBREECHO_WAKE_MWW_STOP: ${{ runner.temp }}/public-deps/micro-wake-word-stop
           LIBREECHO_ORT_BUILD: ${{ runner.temp }}/public-deps/neural/onnxruntime-build
           LIBREECHO_ORT_PREFIX: ${{ runner.temp }}/public-deps/neural/onnxruntime-prefix
           LIBREECHO_WAKE_FLATBUFFERS_PYTHON: ${{ runner.temp }}/public-deps/neural/flatbuffers-python
