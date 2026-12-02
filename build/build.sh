@@ -76,7 +76,7 @@ AUDIO_CC="${AUDIO_CC:-${MUSL_CROSS_PREFIX}gcc}"
 AUDIO_TOOLS_DIR="$GENERATED_ROOT/audio-tools"
 WIRELESS_TOOLS_OUTPUT="$GENERATED_ROOT/wireless-tools"
 WIRELESS_REGDB_OUTPUT="$GENERATED_ROOT/wireless-regdb"
-LIBSODIUM_OUTPUT="$GENERATED_ROOT/libsodium-1.0.18"
+LIBSODIUM_OUTPUT="$GENERATED_ROOT/libsodium-1.0.22"
 NETWORK_TOOLS_BUILDER="$TOOLS_DIR/network-tools/build_wireless_tools.sh"
 AIRPLAY_SYSROOT="${LIBREECHO_AIRPLAY_SYSROOT:?ERROR: set LIBREECHO_AIRPLAY_SYSROOT explicitly}"
 if [[ -n "${LIBREECHO_AIRPLAY_CXX:-}" ]]; then
@@ -149,7 +149,7 @@ STT_DECODER="$STT_MODEL_ROOT/decoder-epoch-99-avg-1.int8.onnx"
 STT_JOINER="$STT_MODEL_ROOT/joiner-epoch-99-avg-1.int8.onnx"
 STT_TOKENS="$STT_MODEL_ROOT/tokens.txt"
 STT_MODEL_LICENSE="$STT_MODEL_ROOT/README.md"
-ASSISTANT_CURL_SOURCE="$INPUTS/curl-8.21.0.tar.xz"
+ASSISTANT_CURL_SOURCE="$INPUTS/curl-8.23.0.tar.xz"
 ASSISTANT_CA_BUNDLE="$INPUTS/ca-certificates-20260601.crt"
 ASSISTANT_CA_COPYRIGHT="$INPUTS/ca-certificates-20260601.copyright"
 SSH_ENABLED="${LIBREECHO_SSH_ENABLED:-0}"
@@ -664,7 +664,7 @@ if [[ "$FEATURES_ENABLED" == 1 ]]; then
   }
   fi
   pinned_inputs+=(
-    curl-8.21.0.tar.xz ca-certificates-20260601.crt
+    curl-8.23.0.tar.xz ca-certificates-20260601.crt
     ca-certificates-20260601.copyright nqptp-1.2.9.tar.gz
     shairport-sync-5.6.2.tar.gz ffmpeg-6.1.6.tar.xz
     host-tools/bin/plistutil host-tools/lib/libplist-2.0.so.4

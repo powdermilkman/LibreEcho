@@ -26,10 +26,10 @@ runtime input has a complete corresponding-source and relink path.
   The materializer verifies that both `regulatory.db` and
   `regulatory.db.p7s` exactly match the bytes used by the image overlay before
   the Build pipeline proceeds.
-- `libsodium 1.0.18` is rebuilt from the pinned upstream archive
-  `https://archive.ubuntu.com/ubuntu/pool/main/libs/libsodium/libsodium_1.0.18.orig.tar.gz`,
+- `libsodium 1.0.22` is rebuilt from the pinned upstream archive
+  `https://github.com/jedisct1/libsodium/releases/download/1.0.22-RELEASE/libsodium-1.0.22.tar.gz`,
   SHA-256
-  `d59323c6b712a1519a5daf710b68f5e7fde57040845ffec53850911f10a5d4f4`.
+  `adbdd8f16149e81ac6078a03aca6fc03b592b89ef7b5ed83841c086191be3349`.
   The OTA verifier links against that generated static archive and its staged
   headers, not the AirPlay sysroot archive.
 - `TinyALSA e43025bbf702eb7dd8edd48c1eb50530c60f1de8` is rebuilt with the
@@ -37,11 +37,11 @@ runtime input has a complete corresponding-source and relink path.
   verifies the archive and patch hashes, static ARM32 outputs, and every
   shipped utility hash; BSD-3-Clause creates no static relinkable-object
   obligation.
-- `mbedTLS 3.6.7` is Apache-2.0 and is rebuilt from the pinned upstream release
+- `mbedTLS 3.6.8` is Apache-2.0 and is rebuilt from the pinned upstream release
   archive
-  `https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.7/mbedtls-3.6.7.tar.bz2`,
+  `https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.8/mbedtls-3.6.8.tar.bz2`,
   SHA-256
-  `a7e8bcbec0e6f761b4af24f25677626b35f762f68eef79c08677a363212d11f6`.
+  `bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b`.
   The public Platform builder `tools/mt8163-arm32/mbedtls/build_mbedtls.sh`
   verifies that archive hash, builds static ARM32 `libmbedcrypto`,
   `libmbedx509`, and `libmbedtls` with the pinned UI cross compiler, and records
