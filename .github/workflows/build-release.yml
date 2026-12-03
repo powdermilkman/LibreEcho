@@ -431,6 +431,9 @@ jobs:
             libavahi-client-dev:armhf libavahi-common-dev:armhf \
             libdbus-1-dev:armhf dbus-daemon:armhf
           cd "$RUNNER_TEMP"
+          # The runner image's package index can name cross-toolchain builds
+          # the archive has already replaced; refresh it before downloading.
+          sudo apt-get update
           apt-get download \
             gcc-13-arm-linux-gnueabihf-base gcc-13-cross-base \
             cpp-13-arm-linux-gnueabihf gcc-13-arm-linux-gnueabihf \
