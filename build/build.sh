@@ -1231,7 +1231,11 @@ build_head="$(git -C "$PIPELINE" rev-parse HEAD)"
 build_state=clean
 [[ -z "$(git -C "$PIPELINE" status --porcelain)" ]] || build_state=dirty
 build_diffsha="$(source_state_sha256 "$PIPELINE")"
-run_id="$(date -u +%Y%m%dT%H%M%SZ)-${head}-${dirty}-${IMAGE_PROFILE}-${SERVICE_PROFILE}-${UPDATE_CHANNEL}-${policy_token}-ssh${SSH_ENABLED}$([[ "$DEBUG_IMAGE" == 1 ]] && echo -debug)-ui${ui_commit:0:8}-${zsha:0:8}"
+# Not a command substitution: a false test there would be the assignment's
+# exit status and stop every non-debug build under set -e.
+debug_token=
+[[ "$DEBUG_IMAGE" != 1 ]] || debug_token=-debug
+run_id="$(date -u +%Y%m%dT%H%M%SZ)-${head}-${dirty}-${IMAGE_PROFILE}-${SERVICE_PROFILE}-${UPDATE_CHANNEL}-${policy_token}-ssh${SSH_ENABLED}${debug_token}-ui${ui_commit:0:8}-${zsha:0:8}"
 [[ "$TARGET" == radar_puffin ]] || run_id="$run_id-$TARGET"
 RUN="$RUNS/$run_id"
 mkdir -p "$RUN/components"
