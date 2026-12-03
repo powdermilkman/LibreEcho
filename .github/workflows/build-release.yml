@@ -1297,6 +1297,9 @@ jobs:
           LIBREECHO_MUSL_SOURCE_ARCHIVE: ${{ runner.temp }}/public-deps/musl-1.2.6.tar.gz
           LIBREECHO_WPA_SUPPLICANT_SOURCE_ARCHIVE: ${{ runner.temp }}/public-deps/wpa_supplicant-2.10.tar.gz
           LIBREECHO_LIBNL_SOURCE_ARCHIVE: ${{ runner.temp }}/public-deps/libnl-3.11.0.tar.gz
+          LIBREECHO_HOSTAPD_SOURCE_ARCHIVE: ${{ runner.temp }}/public-deps/hostapd-2.10.tar.gz
+          LIBREECHO_DNSMASQ_SOURCE_ARCHIVE: ${{ runner.temp }}/public-deps/dnsmasq-2.93.tar.xz
+          LIBREECHO_IW_SOURCE_ARCHIVE: ${{ runner.temp }}/public-deps/iw-5.19.tar.gz
           LIBREECHO_WIRELESS_TOOLS_SOURCE_ARCHIVE: ${{ runner.temp }}/public-deps/wireless-tools_30~pre9.orig.tar.gz
           LIBREECHO_WIRELESS_REGDB_SOURCE_ARCHIVE: ${{ runner.temp }}/public-deps/wireless-regdb-2025.10.07.tar.xz
           LIBREECHO_LIBSODIUM_SOURCE_ARCHIVE: ${{ runner.temp }}/public-deps/libsodium-1.0.22.tar.gz
@@ -1376,6 +1379,7 @@ jobs:
           RELEASE_VERSION: ${{ needs.resolve-and-preflight.outputs.release_version }}
           RELEASE_NOTES: ${{ needs.resolve-and-preflight.outputs.release_notes }}
           SSH_ENABLED: ${{ needs.resolve-and-preflight.outputs.ssh_enabled }}
+          DEBUG_IMAGE: ${{ needs.resolve-and-preflight.outputs.debug_image }}
         run: |
           set -euo pipefail
           mapfile -t runs < <(find "$RUNNER_TEMP/libreecho-build/out/runs" -mindepth 1 -maxdepth 1 -type d)
@@ -1400,6 +1404,7 @@ jobs:
                               if os.environ["RELEASE_VERSION"] else ""),
               "release_notes": os.environ["RELEASE_NOTES"],
               "ssh_enabled": os.environ["SSH_ENABLED"],
+              "debug_image": os.environ.get("DEBUG_IMAGE") == "1",
           }, sort_keys=True) + "\n", encoding="utf-8")
           PY
 

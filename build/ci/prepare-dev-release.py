@@ -225,6 +225,9 @@ def prepare_complete_initial_install(
         "status": "PREPARED_NOT_FLASHED",
         "signed": True,
         "ota_bundle": True,
+        # A debug image carries root SSH and debug aids. It is published for
+        # one named device and must never become the dev channel's update.
+        "debug_image": candidate.get("debug_image", "0") == "1",
         "hardware_accepted": hardware_accepted(target),
         "feature_policy": "community-noncommercial",
         "sources": sources,
@@ -451,6 +454,7 @@ def main() -> int:
         "board": target,
         "channel": "dev",
         "kind": args.release_kind,
+        "debug_image": candidate.get("debug_image", "0") == "1",
         "ssh_enabled": ssh_enabled == "1",
         "ssh": {
             "dropbear_sha256": candidate.get("dropbear_sha256", ""),

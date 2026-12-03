@@ -61,6 +61,13 @@ BUSYBOX_SOURCE_ARCHIVE="${LIBREECHO_BUSYBOX_SOURCE_ARCHIVE:?ERROR: set LIBREECHO
 MUSL_SOURCE_ARCHIVE="${LIBREECHO_MUSL_SOURCE_ARCHIVE:?ERROR: set LIBREECHO_MUSL_SOURCE_ARCHIVE explicitly}"
 WPA_SOURCE_ARCHIVE="${LIBREECHO_WPA_SUPPLICANT_SOURCE_ARCHIVE:?ERROR: set LIBREECHO_WPA_SUPPLICANT_SOURCE_ARCHIVE explicitly}"
 LIBNL_SOURCE_ARCHIVE="${LIBREECHO_LIBNL_SOURCE_ARCHIVE:?ERROR: set LIBREECHO_LIBNL_SOURCE_ARCHIVE explicitly}"
+# The setup and recovery hotspot (hostapd, dnsmasq, iw) is built from archives
+# pinned by the Platform recovery-ap/SOURCE.lock; they sit beside libnl unless
+# the caller names them.
+RECOVERY_AP_ARCHIVE_DIR="$(dirname -- "$LIBNL_SOURCE_ARCHIVE")"
+HOSTAPD_SOURCE_ARCHIVE="${LIBREECHO_HOSTAPD_SOURCE_ARCHIVE:-$RECOVERY_AP_ARCHIVE_DIR/hostapd-2.10.tar.gz}"
+DNSMASQ_SOURCE_ARCHIVE="${LIBREECHO_DNSMASQ_SOURCE_ARCHIVE:-$RECOVERY_AP_ARCHIVE_DIR/dnsmasq-2.93.tar.xz}"
+IW_SOURCE_ARCHIVE="${LIBREECHO_IW_SOURCE_ARCHIVE:-$RECOVERY_AP_ARCHIVE_DIR/iw-5.19.tar.gz}"
 WIRELESS_TOOLS_SOURCE_ARCHIVE="${LIBREECHO_WIRELESS_TOOLS_SOURCE_ARCHIVE:?ERROR: set LIBREECHO_WIRELESS_TOOLS_SOURCE_ARCHIVE explicitly}"
 WIRELESS_REGDB_SOURCE_ARCHIVE="${LIBREECHO_WIRELESS_REGDB_SOURCE_ARCHIVE:?ERROR: set LIBREECHO_WIRELESS_REGDB_SOURCE_ARCHIVE explicitly}"
 LIBSODIUM_SOURCE_ARCHIVE="${LIBREECHO_LIBSODIUM_SOURCE_ARCHIVE:?ERROR: set LIBREECHO_LIBSODIUM_SOURCE_ARCHIVE explicitly}"
@@ -70,6 +77,7 @@ MUSL_OUTPUT="$GENERATED_ROOT/musl-1.2.6"
 MUSL_LOADER="$MUSL_OUTPUT/ld-musl-armhf.so.1"
 WPA_OUTPUT="$GENERATED_ROOT/wpa_supplicant-2.10"
 WPA_SUPPLICANT="$WPA_OUTPUT/wpa_supplicant"
+RECOVERY_AP_OUTPUT="$GENERATED_ROOT/recovery-ap"
 WIFI_CONFIG="${WIFI_CONFIG:-$PRIVATE_ROOT/wpa_supplicant.conf}"
 CROSS="${CROSS:-/usr/bin/arm-linux-gnueabihf-}"
 AUDIO_CC="${AUDIO_CC:-${MUSL_CROSS_PREFIX}gcc}"
@@ -640,7 +648,7 @@ fi
   echo "ERROR: missing ARMv7 musl compiler/sysroot for OTA boot control" >&2
   exit 1
 }
-for source_archive in "$BUSYBOX_SOURCE_ARCHIVE" "$MUSL_SOURCE_ARCHIVE" "$WPA_SOURCE_ARCHIVE" "$WIRELESS_TOOLS_SOURCE_ARCHIVE" "$WIRELESS_REGDB_SOURCE_ARCHIVE" "$LIBSODIUM_SOURCE_ARCHIVE"; do
+for source_archive in "$BUSYBOX_SOURCE_ARCHIVE" "$MUSL_SOURCE_ARCHIVE" "$WPA_SOURCE_ARCHIVE" "$HOSTAPD_SOURCE_ARCHIVE" "$DNSMASQ_SOURCE_ARCHIVE" "$IW_SOURCE_ARCHIVE" "$WIRELESS_TOOLS_SOURCE_ARCHIVE" "$WIRELESS_REGDB_SOURCE_ARCHIVE" "$LIBSODIUM_SOURCE_ARCHIVE"; do
   [[ -f "$source_archive" && ! -L "$source_archive" ]] || {
     echo "ERROR: missing public source archive: $source_archive" >&2
     exit 1
@@ -861,6 +869,63 @@ if ! component_cache_restore wpa-supplicant "$wpa_cache_key" "$WPA_OUTPUT"; then
 else
   wpa_status=hit
   printf 'component_cache_hit=wpa-supplicant\n' >"$GENERATED_ROOT/wpa-supplicant-build.log"
+fi
+# Setup and recovery hotspot.  Without these binaries the image has no way to
+# offer its own Wi-Fi network, so a device that cannot join the saved network
+# is only reachable over USB.
+recovery_ap_cache_key="$(component_cache_key recovery-ap \
+  --tree "platform-recovery-ap=$TOOLS_DIR/recovery-ap" --value "toolchain=$CORE_TOOLCHAIN_KEY" \
+  --tree "linux-uapi=$ADBD_KERNEL_HEADERS" \
+  --file "hostapd-source-archive=$HOSTAPD_SOURCE_ARCHIVE" \
+  --file "dnsmasq-source-archive=$DNSMASQ_SOURCE_ARCHIVE" \
+  --file "iw-source-archive=$IW_SOURCE_ARCHIVE" \
+  --file "libnl-source-archive=$LIBNL_SOURCE_ARCHIVE" \
+  --value "wrapper=sysroot-idirafter-static-no-pie-v1")"
+recovery_ap_status=rebuilt
+if ! component_cache_restore recovery-ap "$recovery_ap_cache_key" "$RECOVERY_AP_OUTPUT"; then
+  # The Platform builder takes a plain compiler; the musl toolchain needs its
+  # own host libraries, its sysroot and the exported kernel headers, so hand
+  # it wrappers that carry them (the same shape the wpa_supplicant builder
+  # makes for itself).
+  recovery_ap_tools="$GENERATED_ROOT/recovery-ap-toolchain"
+  rm -rf "$recovery_ap_tools" "$RECOVERY_AP_OUTPUT"
+  mkdir -p "$recovery_ap_tools"
+  recovery_ap_host_usr="$(cd -- "$(dirname -- "${MUSL_CROSS_PREFIX}gcc")/.." && pwd -P)"
+  recovery_ap_host_root="$(cd -- "$recovery_ap_host_usr/.." && pwd -P)"
+  python3 - "$recovery_ap_tools" "$MUSL_CROSS_PREFIX" \
+    "$recovery_ap_host_usr/lib:$recovery_ap_host_root/lib" \
+    "$OTA_MUSL_SYSROOT" "$ADBD_KERNEL_HEADERS" <<'PY'
+import pathlib, shlex, sys
+out, prefix, library_path, sysroot, headers = sys.argv[1:]
+head = ("#!/bin/sh\nexport LD_LIBRARY_PATH=" + shlex.quote(library_path) +
+        "${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}\nexec ")
+tools = {
+    "cc": shlex.quote(prefix + "gcc") + " --sysroot=" + shlex.quote(sysroot) +
+          " -march=armv7-a -mfpu=neon-vfpv4 -mfloat-abi=hard -idirafter " +
+          shlex.quote(headers),
+    "ar": shlex.quote(prefix + "ar"),
+    "ranlib": shlex.quote(prefix + "ranlib"),
+    "strip": shlex.quote(prefix + "strip"),
+}
+for name, command in tools.items():
+    path = pathlib.Path(out) / name
+    path.write_text(head + command + ' "$@"\n')
+    path.chmod(0o755)
+PY
+  SOURCE_DATE_EPOCH=0 LDFLAGS="-static -no-pie -Wl,--build-id=none" \
+    "$TOOLS_DIR/recovery-ap/build_recovery_ap.sh" --build \
+    --archive "hostapd=$HOSTAPD_SOURCE_ARCHIVE" \
+    --archive "dnsmasq=$DNSMASQ_SOURCE_ARCHIVE" \
+    --archive "iw=$IW_SOURCE_ARCHIVE" \
+    --libnl-archive "$LIBNL_SOURCE_ARCHIVE" \
+    --output "$RECOVERY_AP_OUTPUT" \
+    --cc "$recovery_ap_tools/cc" --ar "$recovery_ap_tools/ar" \
+    --ranlib "$recovery_ap_tools/ranlib" --strip "$recovery_ap_tools/strip" \
+    | tee "$GENERATED_ROOT/recovery-ap-build.log"
+  component_cache_store recovery-ap "$recovery_ap_cache_key" "$RECOVERY_AP_OUTPUT"
+else
+  recovery_ap_status=hit
+  printf 'component_cache_hit=recovery-ap\n' >"$GENERATED_ROOT/recovery-ap-build.log"
 fi
 if [[ "$PUBLIC_RELEASE_MODE" == 1 ]]; then
   wpa_catalog_sha="$(python3 - "$PRODUCT_SRC/release/components.json" <<'PY'
@@ -1166,7 +1231,11 @@ build_head="$(git -C "$PIPELINE" rev-parse HEAD)"
 build_state=clean
 [[ -z "$(git -C "$PIPELINE" status --porcelain)" ]] || build_state=dirty
 build_diffsha="$(source_state_sha256 "$PIPELINE")"
-run_id="$(date -u +%Y%m%dT%H%M%SZ)-${head}-${dirty}-${IMAGE_PROFILE}-${SERVICE_PROFILE}-${UPDATE_CHANNEL}-${policy_token}-ssh${SSH_ENABLED}$([[ "$DEBUG_IMAGE" == 1 ]] && echo -debug)-ui${ui_commit:0:8}-${zsha:0:8}"
+# Not a command substitution: a false test there would be the assignment's
+# exit status and stop every non-debug build under set -e.
+debug_token=
+[[ "$DEBUG_IMAGE" != 1 ]] || debug_token=-debug
+run_id="$(date -u +%Y%m%dT%H%M%SZ)-${head}-${dirty}-${IMAGE_PROFILE}-${SERVICE_PROFILE}-${UPDATE_CHANNEL}-${policy_token}-ssh${SSH_ENABLED}${debug_token}-ui${ui_commit:0:8}-${zsha:0:8}"
 [[ "$TARGET" == radar_puffin ]] || run_id="$run_id-$TARGET"
 RUN="$RUNS/$run_id"
 mkdir -p "$RUN/components"
@@ -1177,12 +1246,14 @@ COMPONENTS_MANIFEST="$RUN/components.json"
 component_materialize busybox "$busybox_cache_key" "$busybox_status" "$BUSYBOX_OUTPUT" "$RUN/components/busybox"
 component_materialize musl "$musl_cache_key" "$musl_status" "$MUSL_OUTPUT" "$RUN/components/musl"
 component_materialize wpa-supplicant "$wpa_cache_key" "$wpa_status" "$WPA_OUTPUT" "$RUN/components/wpa-supplicant"
+component_materialize recovery-ap "$recovery_ap_cache_key" "$recovery_ap_status" "$RECOVERY_AP_OUTPUT" "$RUN/components/recovery-ap"
 component_materialize connectivity "$connectivity_cache_key" "$connectivity_status" "$CONNECTIVITY_HELPERS" "$RUN/components/connectivity"
 component_materialize audio-tools "$audio_tools_cache_key" "$audio_tools_status" "$AUDIO_TOOLS_DIR" "$RUN/components/audio-tools"
 BUSYBOX_OUTPUT="$RUN/components/busybox"
 MUSL_OUTPUT="$RUN/components/musl"
 MUSL_LOADER="$MUSL_OUTPUT/ld-musl-armhf.so.1"
 WPA_OUTPUT="$RUN/components/wpa-supplicant"
+RECOVERY_AP_OUTPUT="$RUN/components/recovery-ap"
 WPA_SUPPLICANT="$WPA_OUTPUT/wpa_supplicant"
 CONNECTIVITY_HELPERS="$RUN/components/connectivity"
 AUDIO_TOOLS_DIR="$RUN/components/audio-tools"
@@ -2379,6 +2450,8 @@ python3 -B "$BUILDER" "${TARGET_TOOL_ARGS[@]}" \
   --wpa-supplicant "$WPA_SUPPLICANT" \
   --wpa-source-metadata "$RUN/wpa-supplicant-source.json" \
   --wifi-config "$IMAGE_WIFI_CONFIG" \
+  --recovery-ap-binaries "$RECOVERY_AP_OUTPUT" \
+  --recovery-ap-metadata "$RECOVERY_AP_OUTPUT/recovery-ap-binaries.json" \
   "${ssh_builder_args[@]}" \
   --zimage "$RUN/$KERNEL_IMAGE_NAME" --expected-zimage-sha256 "$zsha" \
   --system-map "$RUN/System.map" --expected-system-map-sha256 "$mapsha" \
@@ -2711,6 +2784,7 @@ ui_diff_sha256=$ui_diff_sha
 ui_manifest=$UI_MANIFEST
 ui_manifest_sha256=$ui_manifest_sha
 ssh_enabled=$SSH_ENABLED
+debug_image=$DEBUG_IMAGE
 dropbear_sha256=$dropbear_sha
 dropbearkey_sha256=$dropbearkey_sha
 scp_sha256=$scp_sha
@@ -2841,6 +2915,7 @@ ui_diff_sha256=$ui_diff_sha
 ui_manifest=$UI_MANIFEST
 ui_manifest_sha256=$ui_manifest_sha
 ssh_enabled=$SSH_ENABLED
+debug_image=$DEBUG_IMAGE
 dropbear_sha256=$dropbear_sha
 dropbearkey_sha256=$dropbearkey_sha
 scp_sha256=$scp_sha

@@ -35,6 +35,8 @@ def route(request, branch, event):
             raise ValueError('dev publication requires manual dispatch')
         return 'dev'
     if purpose == 'prd':
+        if request.get('debug_image'):
+            raise ValueError('a debug image is never a stable release')
         if not release or event != 'workflow_dispatch':
             raise ValueError('stable publication requires manual release branch')
         if not all(hardware_accepted(target) for target in targets):
