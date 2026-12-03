@@ -38,6 +38,12 @@ on:
         default: enabled
         type: choice
         options: [disabled, enabled]
+      debug_image:
+        description: Dev only. Debug image with root SSH (keys from the LIBREECHO_DEBUG_SSH_AUTHORIZED_KEYS variable) and logs kept across reboots
+        required: false
+        default: disabled
+        type: choice
+        options: [disabled, enabled]
       release_version:
         description: Stable SemVer version, for example 0.14.0
         required: false
@@ -82,6 +88,7 @@ jobs:
       release_notes: ${{ steps.resolve.outputs.release_notes }}
       release_tag: ${{ steps.resolve.outputs.release_tag }}
       ssh_enabled: ${{ steps.resolve.outputs.ssh_enabled }}
+      debug_image: ${{ steps.resolve.outputs.debug_image }}
       signing_mode: ${{ steps.resolve.outputs.signing_mode }}
       ota_format: ${{ steps.resolve.outputs.ota_format }}
       ota_release: ${{ steps.resolve.outputs.ota_release }}
@@ -97,6 +104,7 @@ jobs:
           SANDBOX_SIGNING_INPUT: ${{ inputs.sandbox_signing || '' }}
           RELEASE_VERSION: ${{ inputs.release_version || '' }}
           SSH_ENABLED_INPUT: ${{ inputs.ssh_enabled || 'disabled' }}
+          DEBUG_IMAGE_INPUT: ${{ inputs.debug_image || 'disabled' }}
           OTA_FORMAT_INPUT: ${{ inputs.ota_format || 'v3' }}
           OTA_RELEASE_INPUT: ${{ inputs.ota_release || inputs.release_version || '' }}
           VALIDATED_DEV_BUILD: ${{ inputs.validated_dev_build || '' }}
@@ -249,6 +257,17 @@ jobs:
           fi
           printf 'release_version=%s\nrelease_notes=%s\n' "$RELEASE_VERSION" "$RELEASE_NOTES" >> "$GITHUB_OUTPUT"
           printf 'ssh_enabled=%s\n' "$SSH_ENABLED" >> "$GITHUB_OUTPUT"
+          case "${DEBUG_IMAGE_INPUT:-disabled}" in
+            disabled) DEBUG_IMAGE=0 ;;
+            enabled)
+              DEBUG_IMAGE=1
+              [[ "$PURPOSE" == dev && "$SSH_ENABLED" == 1 ]] || {
+                echo "ERROR: debug images need build_purpose=dev and ssh_enabled=enabled" >&2; exit 1
+              }
+              ;;
+            *) echo "ERROR: unsupported debug_image input: $DEBUG_IMAGE_INPUT" >&2; exit 1 ;;
+          esac
+          printf 'debug_image=%s\n' "$DEBUG_IMAGE" >> "$GITHUB_OUTPUT"
           if [[ "$PURPOSE" != prd && -n "$VALIDATED_DEV_BUILD" ]]; then
             echo "ERROR: validated_dev_build is only valid for prd dispatches" >&2; exit 1
           fi
@@ -1261,6 +1280,9 @@ jobs:
           LIBREECHO_OTA_RELEASE: ${{ needs.resolve-and-preflight.outputs.ota_release }}
           LIBREECHO_TARGET_RELEASE_TAG: ${{ needs.resolve-and-preflight.outputs.release_tag }}
           LIBREECHO_SSH_ENABLED: ${{ needs.resolve-and-preflight.outputs.ssh_enabled }}
+          LIBREECHO_DEBUG_IMAGE: ${{ needs.resolve-and-preflight.outputs.debug_image }}
+          # Public keys only; read solely when debug_image is enabled.
+          LIBREECHO_DEBUG_SSH_AUTHORIZED_KEYS: ${{ needs.resolve-and-preflight.outputs.debug_image == '1' && vars.LIBREECHO_DEBUG_SSH_AUTHORIZED_KEYS || '' }}
           LIBREECHO_CORE_RUNTIME_SYSROOT: ${{ runner.temp }}/armhf-root/usr/arm-linux-gnueabihf
           LIBREECHO_CORE_GCC_LIBDIR: ${{ runner.temp }}/armhf-root/usr/lib/gcc-cross/arm-linux-gnueabihf/13
           CROSS: ${{ runner.temp }}/armhf-root/usr/bin/arm-linux-gnueabihf-

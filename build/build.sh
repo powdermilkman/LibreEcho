@@ -159,6 +159,9 @@ ASSISTANT_CURL_SOURCE="$INPUTS/curl-8.23.0.tar.xz"
 ASSISTANT_CA_BUNDLE="$INPUTS/ca-certificates-20260601.crt"
 ASSISTANT_CA_COPYRIGHT="$INPUTS/ca-certificates-20260601.copyright"
 SSH_ENABLED="${LIBREECHO_SSH_ENABLED:-0}"
+# Debug images (dev channel only): root SSH login with the public keys in
+# LIBREECHO_DEBUG_SSH_AUTHORIZED_KEYS, and logs kept across reboots.
+DEBUG_IMAGE="${LIBREECHO_DEBUG_IMAGE:-0}"
 JOBS="${JOBS:-$(nproc)}"
 OTA_DIR="$TOOLS_DIR/ota"
 PLATFORM_RUNTIME_VERIFIER="$TOOLS_DIR/feature_runtime/verify_runtime.py"
@@ -650,6 +653,21 @@ done
 case "$SSH_ENABLED" in
   0|1) ;;
   *) echo "ERROR: LIBREECHO_SSH_ENABLED must be 0 or 1" >&2; exit 1 ;;
+esac
+case "$DEBUG_IMAGE" in
+  0) ;;
+  1)
+    [[ "$SSH_ENABLED" == 1 ]] || {
+      echo "ERROR: a debug image needs LIBREECHO_SSH_ENABLED=1" >&2; exit 1;
+    }
+    [[ "$UPDATE_CHANNEL" == dev ]] || {
+      echo "ERROR: debug images are dev-channel only" >&2; exit 1;
+    }
+    [[ -n "${LIBREECHO_DEBUG_SSH_AUTHORIZED_KEYS:-}" ]] || {
+      echo "ERROR: a debug image needs LIBREECHO_DEBUG_SSH_AUTHORIZED_KEYS" >&2; exit 1;
+    }
+    ;;
+  *) echo "ERROR: LIBREECHO_DEBUG_IMAGE must be 0 or 1" >&2; exit 1 ;;
 esac
 [[ -x "$TOOLS_DIR/busybox/build_busybox.sh" && -x "$TOOLS_DIR/musl/build_musl.sh" && \
    -x "$TOOLS_DIR/wpa-supplicant/build_wpa_supplicant.sh" && \
@@ -1144,7 +1162,7 @@ build_head="$(git -C "$PIPELINE" rev-parse HEAD)"
 build_state=clean
 [[ -z "$(git -C "$PIPELINE" status --porcelain)" ]] || build_state=dirty
 build_diffsha="$(source_state_sha256 "$PIPELINE")"
-run_id="$(date -u +%Y%m%dT%H%M%SZ)-${head}-${dirty}-${IMAGE_PROFILE}-${SERVICE_PROFILE}-${UPDATE_CHANNEL}-${policy_token}-ssh${SSH_ENABLED}-ui${ui_commit:0:8}-${zsha:0:8}"
+run_id="$(date -u +%Y%m%dT%H%M%SZ)-${head}-${dirty}-${IMAGE_PROFILE}-${SERVICE_PROFILE}-${UPDATE_CHANNEL}-${policy_token}-ssh${SSH_ENABLED}$([[ "$DEBUG_IMAGE" == 1 ]] && echo -debug)-ui${ui_commit:0:8}-${zsha:0:8}"
 [[ "$TARGET" == radar_puffin ]] || run_id="$run_id-$TARGET"
 RUN="$RUNS/$run_id"
 mkdir -p "$RUN/components"
@@ -2197,6 +2215,7 @@ if [[ "$SSH_ENABLED" == 1 ]]; then
   # sides already agree on $BUILD_ROOT/work/dropbear-2026.94.
   LIBREECHO_PIPELINE_ROOT="$BUILD_ROOT" \
     DROPBEAR_CROSS_PREFIX="$CROSS" \
+    DROPBEAR_DEBUG_ROOT="$DEBUG_IMAGE" \
     DROPBEAR_SOURCE_ARCHIVE="$INPUTS/dropbear-2026.94.tar.bz2" \
     DROPBEAR_LIBCRYPT_DEV_PACKAGE="$INPUTS/libcrypt-dev_4.4.36-4build1_armhf.deb" \
     DROPBEAR_LIBCRYPT_RUNTIME_PACKAGE="$INPUTS/libcrypt1_4.4.36-4build1_armhf.deb" \
@@ -2224,6 +2243,22 @@ if [[ "$SSH_ENABLED" == 1 ]]; then
     --expected-dropbearkey-sha256 "$dropbearkey_sha"
     --expected-scp-sha256 "$scp_sha"
   )
+fi
+if [[ "$DEBUG_IMAGE" == 1 ]]; then
+  echo "=== adding debug root SSH keys (debug image) ==="
+  DEBUG_ROOT_KEYS="$RUN/debug-root-authorized-keys"
+  # Same normalisation as build_recovery_image.py: trimmed lines, no blanks
+  # or comments. The builder rejects anything but bare public keys.
+  printf '%s\n' "$LIBREECHO_DEBUG_SSH_AUTHORIZED_KEYS" |
+    sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v -e '^$' -e '^#' \
+    > "$DEBUG_ROOT_KEYS" || true
+  [[ -s "$DEBUG_ROOT_KEYS" ]] || {
+    echo "ERROR: LIBREECHO_DEBUG_SSH_AUTHORIZED_KEYS holds no key" >&2; exit 1;
+  }
+  echo "debug_root_keys=$(wc -l < "$DEBUG_ROOT_KEYS")"
+  ssh_builder_args+=(--ssh-debug-root-keys "$DEBUG_ROOT_KEYS")
+  ssh_verifier_args+=(--expected-debug-root-keys-sha256 \
+    "$(sha256sum "$DEBUG_ROOT_KEYS" | awk '{print $1}')")
 fi
 
 echo "=== checking kernel marker contract ==="
