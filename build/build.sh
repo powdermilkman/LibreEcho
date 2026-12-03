@@ -1538,6 +1538,8 @@ AGENT_DAEMON="$FEATURE_PLACEHOLDER"
 }
 
 echo "=== building static ARM32 neural TTS daemon ==="
+# The removed assistant build used to create the UI build directory first.
+mkdir -p "$UI_SOURCE/build"
 make -C "$UI_SOURCE" CROSS_COMPILE="$UI_CROSS" CC=gcc \
   SHERPA_PREFIX="$SHERPA_PREFIX" ORT_BUILD="$ORT_BUILD" ORT_PREFIX="$ORT_PREFIX" \
   RE2_ARCHIVE="$ORT_PREFIX/lib/libre2.a" \
