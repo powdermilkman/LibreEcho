@@ -21,6 +21,12 @@ class PointerTests(unittest.TestCase):
         self.assertEqual(data.decode().splitlines(),[self.tag,hashlib.sha256(b'test-only-control').hexdigest()])
         self.assertLessEqual(len(data),256)
 
+    def test_rejects_a_debug_image(self):
+        manifest = self.root / ('libreecho-' + self.tag + '-build.json')
+        manifest.write_text(json.dumps({'channel':'dev','signed':True,'debug_image':True}))
+        release = self.release | {'assets': [dict(name=p.name,size=p.stat().st_size,digest='sha256:'+hashlib.sha256(p.read_bytes()).hexdigest()) for p in self.root.iterdir()]}
+        with self.assertRaises(ValueError): pointer_bytes(self.root,self.tag,release)
+
     def test_rejects_draft_stable_and_wrong_tag(self):
         for change in ({'draft':True},{'prerelease':False},{'tag_name':'radar-puffin-v0.13.11'}):
             with self.assertRaises(ValueError): pointer_bytes(self.root,self.tag,self.release | change)

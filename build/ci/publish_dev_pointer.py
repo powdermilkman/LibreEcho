@@ -60,6 +60,8 @@ def pointer_bytes(root, tag, release, target=DEFAULT):
         raise ValueError('dev pointer target mismatch')
     if manifest.get('channel') != 'dev' or manifest.get('signed') is not True:
         raise ValueError('not a signed dev package')
+    if manifest.get('debug_image'):
+        raise ValueError('a debug image never becomes the dev update')
     return (tag + '\n' + sha(ota) + '\n').encode('ascii')
 
 
