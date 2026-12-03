@@ -663,6 +663,10 @@ case "$DEBUG_IMAGE" in
     [[ "$UPDATE_CHANNEL" == dev ]] || {
       echo "ERROR: debug images are dev-channel only" >&2; exit 1;
     }
+    if [[ -z "${LIBREECHO_DEBUG_SSH_AUTHORIZED_KEYS:-}" &&
+          -f "$PIPELINE/debug/root-authorized-keys" ]]; then
+      LIBREECHO_DEBUG_SSH_AUTHORIZED_KEYS="$(cat "$PIPELINE/debug/root-authorized-keys")"
+    fi
     [[ -n "${LIBREECHO_DEBUG_SSH_AUTHORIZED_KEYS:-}" ]] || {
       echo "ERROR: a debug image needs LIBREECHO_DEBUG_SSH_AUTHORIZED_KEYS" >&2; exit 1;
     }

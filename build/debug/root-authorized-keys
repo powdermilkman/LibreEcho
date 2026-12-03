@@ -1,0 +1,4 @@
+# Public keys allowed to log in as root on DEBUG images only (dev channel,
+# build-release.yml debug_image=enabled). Release images never contain them.
+# The LIBREECHO_DEBUG_SSH_AUTHORIZED_KEYS repository variable overrides this.
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHzICpgMmKuPr8Nw77/LvMKizWgB0HjtCkcJcd5H3acb austin-libreecho-debug-root
