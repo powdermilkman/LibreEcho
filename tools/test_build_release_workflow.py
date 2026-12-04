@@ -509,10 +509,14 @@ class Tests(unittest.TestCase):
   self.assertIn("retention-days: ${{ needs.resolve-and-preflight.outputs.purpose == 'sandbox' && 3 || 7 }}", W)
   self.assertIn('"purpose": os.environ["BUILD_PURPOSE"]', W)
   self.assertIn('"publish": os.environ["BUILD_PURPOSE"] != "sandbox"', W)
-  # v3: the discovery pointer is never advanced by the automated publisher;
-  # only the manual, hardware-validated advance-v3-pointer dispatch moves it.
+  # v3: the normal discovery pointer is never advanced by the automated
+  # publisher; only the manual, hardware-validated advance-v3-pointer dispatch
+  # moves it. The automated publisher may advance only the debug-only pointer.
   auto = PUBLISH.split('  publish-hosted-dev:', 1)[1].split('  publish-stable:', 1)[0]
-  self.assertNotIn('publish_dev_pointer.py', auto)
+  calls = [l for l in auto.splitlines() if 'publish_dev_pointer.py --advance-pointer' in l]
+  self.assertLessEqual(len(calls), 1)
+  for call in calls:
+   self.assertIn('--debug-channel', call)
   manual = PUBLISH.split('  advance-v3-pointer:', 1)[1].split('  route-publication:', 1)[0]
   self.assertIn("inputs.advance_pointer == true", manual)
   self.assertIn('--advance-pointer true', manual)

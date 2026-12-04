@@ -26,6 +26,12 @@ class PointerTests(unittest.TestCase):
         manifest.write_text(json.dumps({'channel':'dev','signed':True,'debug_image':True}))
         release = self.release | {'assets': [dict(name=p.name,size=p.stat().st_size,digest='sha256:'+hashlib.sha256(p.read_bytes()).hexdigest()) for p in self.root.iterdir()]}
         with self.assertRaises(ValueError): pointer_bytes(self.root,self.tag,release)
+        # ...but it is exactly what the debug pointer takes.
+        data = pointer_bytes(self.root,self.tag,release,debug=True)
+        self.assertEqual(data.decode().splitlines()[0],self.tag)
+
+    def test_debug_pointer_rejects_a_normal_image(self):
+        with self.assertRaises(ValueError): pointer_bytes(self.root,self.tag,self.release,debug=True)
 
     def test_rejects_draft_stable_and_wrong_tag(self):
         for change in ({'draft':True},{'prerelease':False},{'tag_name':'radar-puffin-v0.13.11'}):
@@ -90,6 +96,31 @@ class PointerTests(unittest.TestCase):
             gh.assert_not_called()
             run.assert_not_called()
 
+    def test_debug_channel_cli_writes_only_the_debug_pointer(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        channel = 'radar-puffin-dev-debug-channel'
+        data = b'test-only-pointer\n'
+        current = dict(tag_name=channel, draft=False, prerelease=True, assets=[])
+        verified = current | {'assets': [dict(name='release-pointer-v3.txt', size=len(data),
+                     digest='sha256:'+hashlib.sha256(data).hexdigest())]}
+        from build.ci.target_registry import asset_prefix
+        (self.root / (asset_prefix(self.tag, 'radar_puffin') + '-build.json')).write_text(
+            json.dumps({'channel': 'dev', 'signed': True, 'ota_format': 'v3', 'debug_image': True}))
+        argv = ['pointer', '--advance-pointer', 'true', '--repository', 'powdermilkman/LibreEcho', '--tag', self.tag,
+                '--head', 'a'*40, '--assets', str(self.root), '--debug-channel']
+        with patch('sys.argv', argv), \
+             patch('build.ci.publish_dev_pointer.gh', side_effect=[json.dumps(self.release),
+                   json.dumps(current), '', json.dumps(verified)]) as gh, \
+             patch('build.ci.publish_dev_pointer.pointer_bytes', return_value=data) as pointer, \
+             patch.dict('sys.modules', {'build.ci.release_completeness':
+                        SimpleNamespace(check_assets=lambda *a, **k: None)}), \
+             patch('build.ci.publish_dev_pointer.subprocess.run', return_value=SimpleNamespace(returncode=0)) as run:
+            main()
+        pointer.assert_called_once_with(self.root, self.tag, self.release, 'radar_puffin', debug=True)
+        self.assertIn(channel, run.call_args.args[0][2])
+        self.assertTrue(all('-dev-channel' not in ' '.join(map(str, c.args)) for c in gh.call_args_list))
+
     def test_dev_request_cli_accepts_both_targets_and_nightly_policy(self):
         from unittest.mock import patch
         from types import SimpleNamespace
@@ -116,7 +147,7 @@ class PointerTests(unittest.TestCase):
                             SimpleNamespace(check_assets=lambda *a, **k: None)}), \
                  patch('build.ci.publish_dev_pointer.subprocess.run', return_value=SimpleNamespace(returncode=0)):
                 main()
-                pointer.assert_called_once_with(self.root, self.tag, self.release, target)
+                pointer.assert_called_once_with(self.root, self.tag, self.release, target, debug=False)
             request.unlink()
         nightly = self.tag.replace('-build-', '-nightly-')
         for path in list(self.root.iterdir()):
