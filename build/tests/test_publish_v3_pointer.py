@@ -32,12 +32,23 @@ class PointerV3Tests(unittest.TestCase):
                 jobs[name] += '\n  ' + chunk
         self.assertIn('advance-v3-pointer', jobs)
         self.assertIn('publish-hosted-dev', jobs)
+        # The normal dev pointer moves only on the manual, hardware-validated
+        # dispatch. The one automatic call is the debug-only pointer, which
+        # publish_dev_pointer refuses to fill with anything but a debug image.
         for name, job in jobs.items():
+            if name == 'publish-hosted-dev':
+                continue
             if 'publish_dev_pointer.py' in job:
                 cond = [l for l in job.splitlines() if l.strip().startswith('if:')][0]
                 self.assertIn("github.event_name == 'workflow_dispatch'", cond, name)
                 self.assertIn('inputs.advance_pointer == true', cond, name)
-        self.assertNotIn('publish_dev_pointer.py', jobs['publish-hosted-dev'])
+        hosted = jobs['publish-hosted-dev']
+        calls = hosted.split('publish_dev_pointer.py')[1:]
+        self.assertLessEqual(len([c for c in calls if '--advance-pointer' in c.split('\n', 1)[0]]), 1)
+        for call in calls:
+            line = call.split('\n', 1)[0]
+            if '--advance-pointer' in line:
+                self.assertIn('--debug-channel', line)
 
     def test_cli_defaults_to_no_side_effect(self):
         with patch.object(sys, 'argv', ['publish_dev_pointer.py', '--repository', 'powdermilkman/LibreEcho', '--tag', 'unused', '--head', 'a'*40, '--assets', '/missing']), patch.object(publisher, 'gh') as gh, patch.object(publisher.subprocess, 'run') as run:
