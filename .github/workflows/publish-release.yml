@@ -283,6 +283,34 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" \
             --jq 'select(.draft == false and .prerelease == true) | .id' | grep -qx "$release_id"
           echo "dev_release=PASS tag=$tag assets=${#assets[@]}"
+      # Debug images read a pointer of their own (<slug>-dev-debug-channel),
+      # so each debug build advances it at once: debug Echos then update like
+      # any other, and the normal dev pointer never names a debug build.
+      - name: Advance the debug update pointer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RELEASE_TAG: ${{ steps.prepare.outputs.release_tag }}
+          RELEASE_SIGNED: ${{ steps.prepare.outputs.signed }}
+        run: |
+          set -euo pipefail
+          mapfile -t manifests < <(find release-assets -maxdepth 1 -type f -name '*-build.json' | sort)
+          debug=0
+          for manifest in "${manifests[@]}"; do
+            if jq -e '.debug_image == true' "$manifest" >/dev/null; then debug=1; fi
+          done
+          if [[ "$debug" != 1 || "$RELEASE_SIGNED" != 1 ]]; then
+            echo "debug_pointer=NOT_A_SIGNED_DEBUG_BUILD"; exit 0
+          fi
+          # Older built commits predate the debug pointer; they publish as before.
+          if ! grep -q -- '--debug-channel' build/ci/publish_dev_pointer.py; then
+            echo "debug_pointer=UNSUPPORTED_BY_BUILT_COMMIT"; exit 0
+          fi
+          test "${#manifests[@]}" -eq 1
+          target="$(jq -r '.board // "radar_puffin"' "${manifests[0]}")"
+          python3 build/ci/publish_dev_pointer.py --advance-pointer true --debug-channel \
+            --repository "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" \
+            --head "$HEAD_SHA" --assets release-assets --target "$target"
 
   publish-stable:
     needs: route-publication
