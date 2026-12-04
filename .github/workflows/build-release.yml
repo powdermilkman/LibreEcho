@@ -1016,10 +1016,22 @@ jobs:
           # recovery-image checks use it the same way. The hosted runner image
           # does not ship it, so download the pinned Ubuntu deb and extract
           # the static binary onto PATH.
+          # Ubuntu drops superseded builds from the pool (1.18 vanished when
+          # 1.20 landed), so fall back to Launchpad's permanent copy of the
+          # same file. The digest below pins the exact bytes either way.
           deb="$RUNNER_TEMP/qemu-user-static.deb"
-          curl -4 -L --fail --retry 5 --retry-all-errors --connect-timeout 30 \
-            --max-time 600 -o "$deb" \
-            "https://archive.ubuntu.com/ubuntu/pool/universe/q/qemu/qemu-user-static_8.2.2+ds-0ubuntu1.18_amd64.deb"
+          qemu_deb=qemu-user-static_8.2.2+ds-0ubuntu1.18_amd64.deb
+          fetched=0
+          for url in \
+            "https://archive.ubuntu.com/ubuntu/pool/universe/q/qemu/$qemu_deb" \
+            "https://launchpad.net/ubuntu/+archive/primary/+files/$qemu_deb"; do
+            if curl -4 -L --fail --retry 3 --retry-all-errors --connect-timeout 30 \
+              --max-time 600 -o "$deb" "$url"; then
+              fetched=1
+              break
+            fi
+          done
+          test "$fetched" = 1
           printf '%s  %s\n' \
             '5bb397f66063efa349f6fd5cb3b68cd96f29edd0994e4ba5115cf0859a716bf0' \
             "$deb" | sha256sum -c -
