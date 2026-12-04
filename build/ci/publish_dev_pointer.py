@@ -38,7 +38,7 @@ def validate_request(path):
         raise ValueError('dev pointer requires a publishable dev request')
 
 
-def pointer_bytes(root, tag, release, target=DEFAULT):
+def pointer_bytes(root, tag, release, target=DEFAULT, debug=False):
     prefix = asset_prefix(tag, target)
     if not TAG.fullmatch(tag) or release.get('tag_name') != tag:
         raise ValueError('invalid immutable dev identity')
@@ -60,8 +60,11 @@ def pointer_bytes(root, tag, release, target=DEFAULT):
         raise ValueError('dev pointer target mismatch')
     if manifest.get('channel') != 'dev' or manifest.get('signed') is not True:
         raise ValueError('not a signed dev package')
-    if manifest.get('debug_image'):
-        raise ValueError('a debug image never becomes the dev update')
+    # Debug images (root SSH key baked in) have a pointer of their own that only
+    # debug images read. Each pointer takes only its own kind of build.
+    if bool(manifest.get('debug_image')) != debug:
+        raise ValueError('a debug image never becomes the dev update' if not debug
+                         else 'only a debug image advances the debug pointer')
     return (tag + '\n' + sha(ota) + '\n').encode('ascii')
 
 
@@ -73,6 +76,9 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('--target', default=DEFAULT)
     p.add_argument('--advance-pointer', choices=('false', 'true'), default='false')
+    # Advance <slug>-dev-debug-channel, read only by debug images, instead of
+    # the normal dev pointer. The build itself must be a debug image.
+    p.add_argument('--debug-channel', action='store_true')
     p.add_argument('--repository', required=True)
     p.add_argument('--tag', required=True)
     p.add_argument('--head', required=True)
@@ -92,11 +98,11 @@ def main():
         raise SystemExit('invalid publication scope')
     api = 'repos/' + a.repository + '/releases/tags/'
     source = json.loads(gh('api', api + a.tag))
-    channel = load_target(a.target)["release_slug"] + "-dev-channel"
+    channel = load_target(a.target)["release_slug"] + ("-dev-debug-channel" if a.debug_channel else "-dev-channel")
     manifest = json.loads((a.assets / (asset_prefix(a.tag, a.target) + '-build.json')).read_text())
     if manifest.get('ota_format') != 'v3':
         raise ValueError('pointer advancement requires v3 package')
-    data = pointer_bytes(a.assets, a.tag, source, a.target)
+    data = pointer_bytes(a.assets, a.tag, source, a.target, debug=a.debug_channel)
     # Verify signed target closure before the first possible channel mutation.
     if __package__:
         from .release_completeness import check_assets
@@ -108,7 +114,8 @@ def main():
         if '(HTTP 404)' not in lookup.stderr:
             raise SystemExit('channel lookup failed; refusing mutation')
         gh('release', 'create', channel, '--repo', a.repository, '--target', a.head,
-           '--prerelease', '--latest=false', '--title', 'LibreEcho dev update channel',
+           '--prerelease', '--latest=false',
+           '--title', 'LibreEcho debug update channel' if a.debug_channel else 'LibreEcho dev update channel',
            '--notes', 'Mutable discovery pointer only. Source and signed assets remain in immutable development prereleases.')
     current = json.loads(gh('api', api + channel))
     if current.get('draft') is not False or current.get('prerelease') is not True or current.get('tag_name') != channel:
