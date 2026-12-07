@@ -116,10 +116,24 @@ PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig" \
 ninja -C "$WORK/apm-build" -j "$JOBS"
 ninja -C "$WORK/apm-build" install
 
+# The install has the public API only.  waked builds AEC3 with its own config
+# through EchoCanceller3 (aec3/echo_canceller3.h), whose class lives in the
+# static library but whose header and its internal includes are not
+# installed, so add the source tree's headers beside the installed ones
+# (installed copies win).
+apm_aec3_header="$(find "$APM_SOURCE" -path '*/modules/audio_processing/aec3/echo_canceller3.h' -print -quit)"
+apm_header_root="${apm_aec3_header%/modules/audio_processing/aec3/echo_canceller3.h}"
+[[ -d "$apm_header_root/modules" ]] || fail "webrtc-audio-processing source has no aec3/echo_canceller3.h"
+apm_include="$PREFIX/include/webrtc-audio-processing-1"
+(cd "$apm_header_root" && find . -name '*.h' -print) | while IFS= read -r header; do
+  [[ -e "$apm_include/$header" ]] || install -D -m 0644 "$apm_header_root/$header" "$apm_include/$header"
+done
+
 for required in \
     "$PREFIX/lib/libwebrtc-audio-processing-1.a" \
     "$PREFIX/lib/pkgconfig/webrtc-audio-processing-1.pc" \
     "$PREFIX/include/webrtc-audio-processing-1/modules/audio_processing/include/audio_processing.h" \
+    "$PREFIX/include/webrtc-audio-processing-1/modules/audio_processing/aec3/echo_canceller3.h" \
     "$PREFIX/lib/libabsl_base.a"; do
   [[ -f "$required" ]] || fail "AEC3 dependency output is incomplete: $required"
 done
