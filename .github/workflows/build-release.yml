@@ -540,6 +540,28 @@ jobs:
           path: ${{ runner.temp }}/public-deps/neural
           key: libreecho-neural-deps-v1-${{ runner.os }}-${{ steps.armhf-id.outputs.armhf_cc_sha256 }}-${{ steps.armhf-pkg.outputs.armhf_root_digest }}-${{ hashFiles('build/ci/build-public-neural-deps.sh', 'build/inputs/public-inputs.json') }}
 
+      # --- Layer 3b: WebRTC AEC3 for waked (webrtc-audio-processing and ---
+      # --- Abseil), cached apart from the neural closure.                 ---
+      - name: Restore AEC3 dependency cache
+        id: restore-aec3
+        uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ${{ runner.temp }}/public-deps/aec3
+          key: libreecho-aec3-deps-v1-${{ runner.os }}-${{ steps.armhf-id.outputs.armhf_cc_sha256 }}-${{ steps.armhf-pkg.outputs.armhf_root_digest }}-${{ hashFiles('build/ci/build-public-aec3-deps.sh') }}
+      - name: Build AEC3 dependencies
+        if: steps.restore-aec3.outputs.cache-hit != 'true'
+        env:
+          JOBS: "4"
+          LIBREECHO_AEC3_CROSS: ${{ runner.temp }}/armhf-root/usr/bin/arm-linux-gnueabihf-
+          LD_LIBRARY_PATH: ${{ runner.temp }}/armhf-root/usr/lib/x86_64-linux-gnu
+        run: build/ci/build-public-aec3-deps.sh "$RUNNER_TEMP/public-deps/aec3" "$RUNNER_TEMP/armhf-root"
+      - name: Save AEC3 dependency cache
+        if: success() && steps.restore-aec3.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ${{ runner.temp }}/public-deps/aec3
+          key: libreecho-aec3-deps-v1-${{ runner.os }}-${{ steps.armhf-id.outputs.armhf_cc_sha256 }}-${{ steps.armhf-pkg.outputs.armhf_root_digest }}-${{ hashFiles('build/ci/build-public-aec3-deps.sh') }}
+
       # --- Layer 4: exact shared mDNS package archives. The lock holds the ---
       # --- exact binary versions and archive hashes; acquisition is public, ---
       # --- version-pinned, and never uses the ambient archive resolution.  ---
@@ -1355,6 +1377,7 @@ jobs:
           LIBREECHO_FLITE_SOURCE: ${{ runner.temp }}/public-deps/flite-source
           LIBREECHO_FLITE_ROOT: ${{ runner.temp }}/public-deps/neural/flite-root
           LIBREECHO_SPEEX_PREFIX: ${{ runner.temp }}/public-deps/neural/speexdsp-prefix
+          LIBREECHO_AEC3_PREFIX: ${{ runner.temp }}/public-deps/aec3/aec3-prefix
         run: build/ci/build-public-release.sh --targets "$LIBREECHO_TARGETS" --release-output image-and-features --no-publish
 
       # Fail before anything is uploaded or published unless the stable build
