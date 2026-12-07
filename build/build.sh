@@ -1723,8 +1723,26 @@ if [[ "$WAKEWORD_ENABLED" == 1 ]]; then
   # The daemon links the TFLM archives staged above plus the shared ARM
   # speexdsp prefix the TTS and STT daemons already use.
   WAKE_SPEEX_PREFIX="$SPEEX_PREFIX"
+  # Optional WebRTC AEC3 (build/ci/build-public-aec3-deps.sh). Without the
+  # prefix waked keeps the Speex canceller only.
+  WAKE_APM_CFLAGS=""
+  WAKE_APM_LIBS=""
+  if [[ -n "${LIBREECHO_AEC3_PREFIX:-}" ]]; then
+    apm_pc="$LIBREECHO_AEC3_PREFIX/lib/pkgconfig"
+    [[ -f "$apm_pc/webrtc-audio-processing-1.pc" ]] || {
+      echo "ERROR: LIBREECHO_AEC3_PREFIX has no webrtc-audio-processing-1.pc" >&2
+      exit 1
+    }
+    WAKE_APM_CFLAGS="$(PKG_CONFIG_LIBDIR="$apm_pc" pkg-config --define-prefix \
+      --cflags webrtc-audio-processing-1)"
+    WAKE_APM_LIBS="$(PKG_CONFIG_LIBDIR="$apm_pc" pkg-config --define-prefix \
+      --static --libs webrtc-audio-processing-1)"
+    echo "waked: linking WebRTC AEC3 from $LIBREECHO_AEC3_PREFIX"
+  fi
   make -C "$UI_SOURCE" CROSS_COMPILE="$UI_CROSS" CC=gcc \
     ARM_SPEEX_PREFIX="$WAKE_SPEEX_PREFIX" \
+    ARM_WEBRTC_APM_CFLAGS="$WAKE_APM_CFLAGS" \
+    ARM_WEBRTC_APM_LIBS="$WAKE_APM_LIBS" \
     WAKE_TFLM_INCLUDE="$WAKE_TFLM_INCLUDE" \
     WAKE_TFLM_LIB="$WAKE_TFLM_LIB" \
     WAKE_TFLM_FRONTEND_LIB="$WAKE_TFLM_FRONTEND_LIB" \
