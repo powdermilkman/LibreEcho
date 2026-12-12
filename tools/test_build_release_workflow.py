@@ -375,7 +375,7 @@ class Tests(unittest.TestCase):
   self.assertLess(download, install)
 
  def test_triggers_and_jobs(self):
-  self.assertIn("branches: [main, 'release/**']",W); self.assertIn("cron: '17 3 * * *'",W); self.assertIn('workflow_dispatch:',W); self.assertIn('build_purpose:',W); self.assertIn('sandbox_signing:',W); self.assertNotIn('update_channel:',W); self.assertIn('release_version:',W); self.assertIn('signing_mode:',W)
+  self.assertIn("branches: [main, 'release/**']",W); self.assertNotIn('\n  schedule:',W); self.assertIn('workflow_dispatch:',W); self.assertIn('build_purpose:',W); self.assertIn('sandbox_signing:',W); self.assertNotIn('update_channel:',W); self.assertIn('release_version:',W); self.assertIn('signing_mode:',W)
   self.assertIn('pull_request) PURPOSE=sandbox; SIGNING_MODE=github ;;', W)
   self.assertIn("'dev-release'", W)
   self.assertEqual(W.count("- '**/*.md'"), 2)
